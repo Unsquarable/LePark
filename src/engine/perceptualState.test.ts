@@ -213,7 +213,7 @@ describe('PerceptualEngine — Four-Axis Model & Physics Resilience', () => {
 
     engine.setStageFocus(2);
     const env = makeEnv();
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 400; i++) {
       engine.update(0.033, i * 33, env, makeVision(), makeAudio(), makePointer());
       const sum =
         engine.state.rideWeights[0] +

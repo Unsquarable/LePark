@@ -246,12 +246,12 @@ export class PerceptualEngine {
     this.state.entropy = h.entropy;
 
     // --- 5. UNIFIED TOPOLOGICAL TRANSITION COORDINATES (ZERO FADES!) ---
-    // Lively ~16s per chapter so visitors experience the full Luna Park continuum naturally
+    // Serene ~32s per chapter so visitors can savor each phase of the Luna Park continuum
     if (this.state.stageFocus === 0) {
       if (this.manualRideTimer > 0) {
         this.manualRideTimer -= clampedDt;
       } else if (this.autoCycleRides) {
-        const cycleIdx = Math.floor((this.state.time / 16) % 3);
+        const cycleIdx = Math.floor((this.state.time / 32) % 3);
         this.state.ride = RIDE_ORDER[cycleIdx];
       }
     }
@@ -263,7 +263,7 @@ export class PerceptualEngine {
         ? [0, 1, 0]
         : [0, 0, 1];
 
-    const morphRate = Math.min(1, clampedDt * 0.55);
+    const morphRate = Math.min(1, clampedDt * 0.275);
     let wSum = 0;
     for (let i = 0; i < 3; i++) {
       this.state.rideWeights[i] += (rTarget[i] - this.state.rideWeights[i]) * morphRate;
@@ -289,16 +289,16 @@ export class PerceptualEngine {
       0.12 + attBend * 0.88
     );
 
-    const geomRate = Math.min(1, clampedDt * 0.58);
+    const geomRate = Math.min(1, clampedDt * 0.29);
     this.state.polarBend += (targetPolarBend - this.state.polarBend) * geomRate;
     this.state.louverStretch += (targetLouverStretch - this.state.louverStretch) * geomRate;
     this.state.tileFracture += (targetTileFracture - this.state.tileFracture) * geomRate;
     this.state.colorBloom += (targetColorBloom - this.state.colorBloom) * geomRate;
 
-    // Continuous 4-figure morph inside Progressive Aperture Matrix:
+    // Continuous 4-figure morph inside Progressive Aperture Matrix (half-speed serene cadence):
     // 0..1: Orbiting Cutout Squares (Img 6) -> 1..2: Opposing Pie-Wedges (Img 7)
     // 2..3: Studio Color-on-Color Dots (Img 4) -> 3..4: Concentric Target Disks (Img 5)
-    this.state.shapeMorph = (this.state.shapeMorph + clampedDt * 0.14) % 4.0;
+    this.state.shapeMorph = (this.state.shapeMorph + clampedDt * 0.07) % 4.0;
 
     // Slow, serene 14-color drift
     const phaseSpeed = 0.08 + this.state.windIntensity * 0.12;
