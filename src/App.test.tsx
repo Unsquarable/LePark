@@ -1,0 +1,95 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+
+const startVisionMock = vi.fn().mockResolvedValue(true);
+const stopVisionMock = vi.fn();
+const startMicMock = vi.fn().mockResolvedValue(true);
+const stopMicMock = vi.fn();
+const setChimeEnabledMock = vi.fn();
+
+vi.mock('./sensors/visionEngine', () => ({
+  VisionEngine: vi.fn().mockImplementation(() => ({
+    start: startVisionMock,
+    stop: stopVisionMock,
+    update: vi.fn(),
+  })),
+}));
+
+vi.mock('./sensors/audioEngine', () => ({
+  AudioEngine: vi.fn().mockImplementation(() => ({
+    startMic: startMicMock,
+    stopMic: stopMicMock,
+    setChimeEnabled: setChimeEnabledMock,
+    update: vi.fn(),
+  })),
+}));
+
+vi.mock('./sensors/ipEnvironment', async () => {
+  const actual = await vi.importActual<typeof import('./sensors/ipEnvironment')>(
+    './sensors/ipEnvironment'
+  );
+  return {
+    ...actual,
+    fetchIpEnvironment: vi.fn().mockResolvedValue({
+      ...actual.createFallbackEnvironment(),
+      city: 'Mendoza',
+      country: 'AR',
+      windSpeedKmh: 19,
+      source: 'live',
+    }),
+  };
+});
+
+// Mock WebGL canvas wrapper so App integration tests run cleanly in jsdom
+vi.mock('./renderer/LeParcCanvas', () => ({
+  LeParcCanvas: ({ onFirstInteract }: { onFirstInteract?: () => void }) => (
+    <div data-testid="mock-canvas" onPointerDown={onFirstInteract} />
+  ),
+}));
+
+import { App } from './App';
+
+describe('App Integration — Single-View Layout, Sensor Lifecycle & Cleanup', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders strictly one main view with no header, awakens senses, and cleans up streams on unmount', async () => {
+    const { container, unmount } = render(<App />);
+
+    // Strict zero-header layout
+    expect(container.querySelector('header')).toBeNull();
+    expect(container.querySelector('main')).not.toBeNull();
+    expect(screen.getByTestId('mock-canvas')).toBeInTheDocument();
+
+    // Tap watermark intro to awaken camera & mic
+    const awakenBtn = screen.getByRole('button', { name: /tap to awaken/i });
+    fireEvent.click(awakenBtn);
+
+    await waitFor(() => {
+      expect(startVisionMock).toHaveBeenCalledTimes(1);
+      expect(startMicMock).toHaveBeenCalledTimes(1);
+      expect(setChimeEnabledMock).toHaveBeenCalledWith(true);
+    });
+
+    // Intro settles after awakening
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /tap to awaken/i })).not.toBeInTheDocument();
+    });
+
+    // Open bottom "about" sheet and verify live IP location loaded
+    fireEvent.click(screen.getByRole('button', { name: 'about' }));
+    await waitFor(() => {
+      expect(screen.getByText(/Mendoza, AR · 19 km\/h/i)).toBeInTheDocument();
+    });
+
+    // Toggle camera off from About sheet
+    fireEvent.click(screen.getByRole('button', { name: /Vision: On/i }));
+    expect(stopVisionMock).toHaveBeenCalledTimes(1);
+
+    // Unmount releases both vision and audio streams cleanly
+    unmount();
+    expect(stopVisionMock).toHaveBeenCalledTimes(2);
+    expect(stopMicMock).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,0 +1,183 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  createFallbackEnvironment,
+  fetchIpEnvironment,
+  type IpEnvironmentData,
+} from './sensors/ipEnvironment';
+import { VisionEngine } from './sensors/visionEngine';
+import { AudioEngine } from './sensors/audioEngine';
+import {
+  PerceptualEngine,
+  type AtmosphereOverride,
+} from './engine/perceptualState';
+import {
+  LeParcCanvas,
+  type TelemetrySnapshot,
+} from './renderer/LeParcCanvas';
+import { WatermarkIntro } from './components/WatermarkIntro';
+import { AboutSheet } from './components/AboutSheet';
+
+const INITIAL_TELEMETRY: TelemetrySnapshot = {
+  attention: 0,
+  viewerCount: 0,
+  outdoorLuminance: 0.72,
+  indoorLuminance: 0.28,
+  photometricDiff: 0.44,
+  chiaroscuro: 0.62,
+  galleryLightness: 0.15,
+  entropy: 0.22,
+  turbulence: 0.15,
+  ride: 'morph-matrix',
+  stageFocus: 0,
+  ambientNoiseFloor: 0,
+  chimePermitted: true,
+  faceTrackingReady: false,
+};
+
+export const App: React.FC = () => {
+  const envRef = useRef<IpEnvironmentData>(createFallbackEnvironment());
+  const visionRef = useRef<VisionEngine>(new VisionEngine());
+  const audioRef = useRef<AudioEngine>(new AudioEngine());
+  const perceptualRef = useRef<PerceptualEngine>(new PerceptualEngine());
+
+  const [envState, setEnvState] = useState<IpEnvironmentData>(envRef.current);
+  const [telemetry, setTelemetry] = useState<TelemetrySnapshot>(INITIAL_TELEMETRY);
+  const [settled, setSettled] = useState(false);
+  const [awakening, setAwakening] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [micActive, setMicActive] = useState(false);
+  const [chimeEnabled, setChimeEnabled] = useState(false);
+  const [atmosphere, setAtmosphere] = useState<AtmosphereOverride>('auto');
+  const [aboutOpen, setAboutOpen] = useState(false);
+
+  // Fetch IP-based live weather & solar position on mount, refresh every 15m
+  useEffect(() => {
+    let cancelled = false;
+    const loadEnv = async () => {
+      const data = await fetchIpEnvironment();
+      if (!cancelled) {
+        envRef.current = data;
+        setEnvState(data);
+      }
+    };
+    void loadEnv();
+    const timer = window.setInterval(loadEnv, 15 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  // Cleanup media streams on unmount
+  useEffect(() => {
+    const vision = visionRef.current;
+    const audio = audioRef.current;
+    return () => {
+      vision.stop();
+      audio.stopMic();
+    };
+  }, []);
+
+  const handleAwaken = useCallback(async () => {
+    if (awakening) return;
+    setAwakening(true);
+    try {
+      const [camOk, micOk] = await Promise.all([
+        visionRef.current.start(),
+        audioRef.current.startMic(),
+      ]);
+      setCameraActive(camOk);
+      setMicActive(micOk);
+      // Enable the calm-only chime gracefully when awakening (auto-mutes if room is noisy!)
+      audioRef.current.setChimeEnabled(true);
+      setChimeEnabled(true);
+    } finally {
+      setAwakening(false);
+      setSettled(true);
+    }
+  }, [awakening]);
+
+  const handleToggleCamera = useCallback(async () => {
+    if (cameraActive) {
+      visionRef.current.stop();
+      setCameraActive(false);
+    } else {
+      const ok = await visionRef.current.start();
+      setCameraActive(ok);
+      if (ok) setSettled(true);
+    }
+  }, [cameraActive]);
+
+  const handleToggleMic = useCallback(async () => {
+    if (micActive) {
+      audioRef.current.stopMic();
+      setMicActive(false);
+    } else {
+      const ok = await audioRef.current.startMic();
+      setMicActive(ok);
+      if (ok) setSettled(true);
+    }
+  }, [micActive]);
+
+  const handleToggleChime = useCallback(() => {
+    const next = !chimeEnabled;
+    audioRef.current.setChimeEnabled(next);
+    setChimeEnabled(next);
+  }, [chimeEnabled]);
+
+  const handleChangeAtmosphere = useCallback((mode: AtmosphereOverride) => {
+    perceptualRef.current.atmosphereOverride = mode;
+    setAtmosphere(mode);
+  }, []);
+
+  const handleFirstInteract = useCallback(() => {
+    if (!settled) setSettled(true);
+  }, [settled]);
+
+  return (
+    <main
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100vw',
+        height: '100vh',
+        overflow: 'hidden',
+      }}
+    >
+      <LeParcCanvas
+        envRef={envRef}
+        visionRef={visionRef}
+        audioRef={audioRef}
+        perceptualRef={perceptualRef}
+        onTelemetry={setTelemetry}
+        onFirstInteract={handleFirstInteract}
+      />
+
+      <WatermarkIntro
+        settled={settled}
+        sensesActive={cameraActive || micActive}
+        awakening={awakening}
+        galleryLightness={telemetry.galleryLightness}
+        attention={telemetry.attention}
+        onAwaken={handleAwaken}
+      />
+
+      <AboutSheet
+        open={aboutOpen}
+        onToggleOpen={() => setAboutOpen((v) => !v)}
+        env={envState}
+        telemetry={telemetry}
+        cameraActive={cameraActive}
+        micActive={micActive}
+        chimeEnabled={chimeEnabled}
+        atmosphere={atmosphere}
+        onToggleCamera={handleToggleCamera}
+        onToggleMic={handleToggleMic}
+        onToggleChime={handleToggleChime}
+        onChangeAtmosphere={handleChangeAtmosphere}
+      />
+    </main>
+  );
+};
+
+export default App;

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#0B0C10" />
+  <!-- Optical C/K geometric emblem with protruding K spine & Le Parc pure pigment accents -->
+  <g transform="translate(15, 13)">
+    <!-- Protruding K vertical spine in pure Le Parc Red -->
+    <line
+      x1="3.8"
+      y1="-1.5"
+      x2="3.8"
+      y2="39.5"
+      stroke="#E61E25"
+      stroke-width="4.6"
+      stroke-linecap="square"
+    />
+    <!-- Outer C arc in crisp white -->
+    <path
+      d="M 33 6.5 C 27 1 15 0.5 8.5 6 C 4.2 9.6 3.8 15.2 3.8 19 C 3.8 22.8 4.2 28.4 8.5 32 C 15 37.5 27 37 33 31.5"
+      stroke="#F5F5F7"
+      stroke-width="4.8"
+      stroke-linecap="square"
+      fill="none"
+    />
+    <!-- Upper K diagonal arm in pure Le Parc Yellow -->
+    <line
+      x1="6.8"
+      y1="19"
+      x2="31.8"
+      y2="5.8"
+      stroke="#FFE600"
+      stroke-width="4.2"
+      stroke-linecap="square"
+    />
+    <!-- Lower K diagonal arm in pure Le Parc Cyan-Blue -->
+    <line
+      x1="6.8"
+      y1="19"
+      x2="31.8"
+      y2="32.2"
+      stroke="#0086C9"
+      stroke-width="4.2"
+      stroke-linecap="square"
+    />
+    <!-- Optical pivot -->
+    <circle cx="6.8" cy="19" r="3.2" fill="#FFE600" />
+  </g>
+</svg>

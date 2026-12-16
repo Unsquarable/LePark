@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Le ParC/K — A Kinetic Optical Instrument by eyejoy!</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./favicon.svg" />
+    <meta property="og:image" content="./favicon.svg" />
+    <meta name="author" content="Alessio Antonini" />
+    <meta
+      name="description"
+      content="Le ParC/K is a living kinetic Luna Park inspired by Julio Le Parc and created by Alessio Antonini (eyejoy.com) to explore ubiquitous computing, personal computing, and on-device computer vision."
+    />
+    <link rel="stylesheet" href="/src/landing/landing.css" />
+  </head>
+  <body>
+    <!-- Fixed right-edge vertical index (eyejoy.com/eyereader/ signature nav) -->
+    <nav class="side-index" aria-label="Page sections">
+      <a href="#top" class="active"><span class="label">Intro</span><span class="dot"></span></a>
+      <a href="#eyejoy"><span class="label">Why eyejoy!</span><span class="dot"></span></a>
+      <a href="#homage"><span class="label">Le Parc &amp; 14 Colors</span><span class="dot"></span></a>
+      <a href="#continuum"><span class="label">Mutate, Don't Fade</span><span class="dot"></span></a>
+      <a href="#cybernetics"><span class="label">Cybernetic Depth</span><span class="dot"></span></a>
+      <a href="#environment"><span class="label">Light &amp; Wind</span><span class="dot"></span></a>
+      <a href="#acoustics"><span class="label">Quiet Acoustics</span><span class="dot"></span></a>
+      <a href="#privacy"><span class="label">Privacy</span><span class="dot"></span></a>
+    </nav>
+
+    <!-- HERO -->
+    <section id="top" class="container hero">
+      <div>
+        <div class="hero-brand">
+          <img src="./favicon.svg" alt="Le ParC/K emblem" />
+          <span>Le ParC/K</span>
+        </div>
+        <div class="eyebrow">eyejoy! · Ubiquitous Computing &amp; Kinetic Optics</div>
+        <h1>A kinetic Luna Park that feels the light, sound, and presence of your room.</h1>
+        <p class="hero-lead">
+          Inspired by Julio Le Parc’s optical installations and built by Alessio Antonini for
+          <a href="https://www.eyejoy.com" style="text-decoration: underline; text-underline-offset: 3px;">eyejoy.com</a>,
+          Le ParC/K turns any screen into an ambient, zero-chrome kinetic instrument—driven by
+          on-device computer vision, room acoustics, and the real weather outside your window.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="./play/">Enter Le ParC/K &rarr;</a>
+          <a class="btn btn-secondary" href="#eyejoy">Read the Manifesto</a>
+        </div>
+        <p class="hero-meta">
+          Runs natively in your browser · 100% on-device sensing · Works with or without camera &amp; mic
+        </p>
+      </div>
+
+      <!-- Dark rounded animated preview stage -->
+      <div class="demo-stage" aria-label="Animated preview of Le ParC/K concentric 14-color kaleidoscope">
+        <svg class="stage-art" viewBox="0 0 360 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="360" height="360" fill="#050508" />
+          <g transform="translate(180 180)">
+            <g class="svg-spin">
+              <circle r="154" fill="#FFE600" />
+              <circle r="140" fill="#B5D900" />
+              <circle r="126" fill="#4BBF26" />
+              <circle r="112" fill="#009E49" />
+              <circle r="98" fill="#00958F" />
+              <circle r="84" fill="#0086C9" />
+              <circle r="70" fill="#0055B8" />
+            </g>
+          </g>
+          <g transform="translate(180 180)">
+            <g class="svg-spin-rev">
+              <circle r="58" fill="#2E3192" />
+              <circle r="48" fill="#662D91" />
+              <circle r="38" fill="#A81E78" />
+              <circle r="29" fill="#D4145A" />
+              <circle r="20" fill="#E61E25" />
+              <circle r="12" fill="#F15A24" />
+              <circle r="5" fill="#F7941D" />
+            </g>
+          </g>
+          <!-- Subtle optical liquid-glass center pill hint -->
+          <rect x="112" y="156" width="136" height="48" rx="24" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.38)" stroke-width="1" />
+          <text x="180" y="185" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" letter-spacing="-0.02em">Le ParC/K</text>
+        </svg>
+        <div class="stage-caption">One continuous optical surface—zero scroll, zero header, zero fades.</div>
+      </div>
+    </section>
+
+    <!-- SECTION INTRO -->
+    <section class="container section-intro">
+      <div class="section-intro-inner">
+        <div class="leparc-spectrum-bar" style="margin-bottom: 1.5rem;" aria-hidden="true">
+          <span style="background:#FFE600"></span><span style="background:#B5D900"></span>
+          <span style="background:#4BBF26"></span><span style="background:#009E49"></span>
+          <span style="background:#00958F"></span><span style="background:#0086C9"></span>
+          <span style="background:#0055B8"></span><span style="background:#2E3192"></span>
+          <span style="background:#662D91"></span><span style="background:#A81E78"></span>
+          <span style="background:#D4145A"></span><span style="background:#E61E25"></span>
+          <span style="background:#F15A24"></span><span style="background:#F7941D"></span>
+        </div>
+        <h2>Software that belongs to the room, not the toolbar.</h2>
+        <p>
+          Sixty years ago, Julio Le Parc removed motors from his mobiles so invisible air currents
+          and the movement of visitors could bring geometry to life. Today, on-device sensing lets
+          personal computers do the exact same thing.
+        </p>
+      </div>
+    </section>
+
+    <!-- FEATURE 1: WHY EYEJOY -->
+    <article id="eyejoy" class="container feature-row">
+      <div class="feature-copy">
+        <div class="feature-kicker">eyejoy.com · Ubiquitous &amp; Personal Computing</div>
+        <h3>Demonstrating the Quiet Power of On-Device Sensing</h3>
+        <p class="feature-lead">
+          <strong>Why we built it:</strong> Modern devices carry extraordinary eyes and ears, yet
+          most software waits passively for clicks—or ships raw personal data to distant clouds.
+          Like <a href="https://www.eyejoy.com/eyereader/" style="text-decoration: underline; text-underline-offset: 3px;">EyeReader</a>,
+          Le ParC/K is a living proof-of-concept for <strong>eyejoy.com</strong>’s vision:
+          combining ubiquitous computing, personal computing, and local computer vision into
+          ambient software that adapts silently to your world.
+        </p>
+        <div class="reader-box">
+          <div class="reader-box-label">What this demonstrates</div>
+          <p>
+            <strong>Ubiquitous computing</strong> means the interface disappears—there is no header,
+            no scroll, and no dashboard. <strong>Personal computing</strong> means every frame of
+            vision and audio stays strictly on your machine. <strong>Computer vision</strong> turns
+            ordinary light, distance, and gaze into an intimate physical dialogue.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature-visual">
+        <svg class="stage-art" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="300" fill="#07070b" />
+          <!-- Three overlapping ubiquitous/personal/vision sensing rings -->
+          <g transform="translate(200 148)">
+            <g class="svg-breathe">
+              <circle cx="-54" cy="20" r="68" stroke="#FFE600" stroke-width="2" fill="rgba(255,230,0,0.06)" />
+              <circle cx="54" cy="20" r="68" stroke="#0086C9" stroke-width="2" fill="rgba(0,134,201,0.08)" />
+              <circle cx="0" cy="-42" r="68" stroke="#E61E25" stroke-width="2" fill="rgba(230,30,37,0.07)" />
+            </g>
+          </g>
+          <text x="200" y="96" text-anchor="middle" fill="#f4f2fa" font-size="11" font-weight="600" letter-spacing="0.06em">COMPUTER VISION</text>
+          <text x="134" y="182" text-anchor="middle" fill="#f4f2fa" font-size="11" font-weight="600" letter-spacing="0.04em">UBIQUITOUS</text>
+          <text x="266" y="182" text-anchor="middle" fill="#f4f2fa" font-size="11" font-weight="600" letter-spacing="0.04em">PERSONAL</text>
+          <circle cx="200" cy="144" r="7" fill="#FFE600" />
+        </svg>
+        <div class="stage-caption">Three pillars of eyejoy.com meeting inside one real-time browser canvas.</div>
+      </div>
+    </article>
+
+    <!-- FEATURE 2: JULIO LE PARC & 14 COLORS -->
+    <article id="homage" class="container feature-row reverse">
+      <div class="feature-copy">
+        <div class="feature-kicker">Artistic Lineage · Tate Modern</div>
+        <h3>Pure 14-Color Silkscreen Crispness—Zero Gray Spacers</h3>
+        <p class="feature-lead">
+          <strong>What it’s for:</strong> In 1959, Julio Le Parc restricted his chromatic system to
+          14 pure, unmixed hues looping seamlessly from yellow through green, blue, violet, red,
+          and orange back to yellow—never muddied with gray outlines or atmospheric fog.
+        </p>
+        <div class="reader-box">
+          <div class="reader-box-label">Optical craftsmanship</div>
+          <p>
+            Every geometric edge in Le ParC/K is anti-aliased to <strong>1 physical Retina pixel</strong>
+            using hardware screen-space derivatives (<code>fwidth</code>). Colors sit directly
+            side-by-side, and when darkness is needed, deep gallery black replaces washed-out grays—honoring
+            Tate Modern’s <em>Light. Colour. Action.</em> retrospective.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature-visual">
+        <svg class="stage-art" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="300" fill="#050508" />
+          <!-- Edge-to-edge 14 pure Le Parc vertical bands -->
+          <g transform="translate(26 24)">
+            <rect x="0" y="0" width="25" height="252" fill="#FFE600" />
+            <rect x="25" y="0" width="25" height="252" fill="#B5D900" />
+            <rect x="50" y="0" width="25" height="252" fill="#4BBF26" />
+            <rect x="75" y="0" width="25" height="252" fill="#009E49" />
+            <rect x="100" y="0" width="25" height="252" fill="#00958F" />
+            <rect x="125" y="0" width="25" height="252" fill="#0086C9" />
+            <rect x="150" y="0" width="25" height="252" fill="#0055B8" />
+            <rect x="175" y="0" width="25" height="252" fill="#2E3192" />
+            <rect x="200" y="0" width="25" height="252" fill="#662D91" />
+            <rect x="225" y="0" width="25" height="252" fill="#A81E78" />
+            <rect x="250" y="0" width="25" height="252" fill="#D4145A" />
+            <rect x="275" y="0" width="25" height="252" fill="#E61E25" />
+            <rect x="300" y="0" width="25" height="252" fill="#F15A24" />
+            <rect x="325" y="0" width="23" height="252" fill="#F7941D" />
+          </g>
+        </svg>
+        <div class="stage-caption">The calibrated 14-color closed spectral loop sitting directly edge-to-edge.</div>
+      </div>
+    </article>
+
+    <!-- FEATURE 3: MUTATE, DON'T FADE -->
+    <article id="continuum" class="container feature-row">
+      <div class="feature-copy">
+        <div class="feature-kicker">Topological Transitions</div>
+        <h3>Mutate, Don’t Fade: One Continuous Geometric Universe</h3>
+        <p class="feature-lead">
+          <strong>What it’s for:</strong> Traditional visualizers crossfade between unrelated scenes,
+          breaking immersion. In Le ParC/K, there are zero opacity fades—every chapter physically
+          mutates out of the geometry already on screen.
+        </p>
+        <div class="reader-box">
+          <div class="reader-box-label">The unbroken continuum</div>
+          <p>
+            <strong>Progressive Aperture Matrix</strong> (orbiting circular-cutout squares, opposing
+            0°&harr;180° pie-wedge fans, studio color-on-color dots, concentric target disks) elongates
+            vertically into <strong>Sinuous 14-Color Ondes Ribbons</strong>, bends via exact conformal
+            arc-bending through a <strong>Vertically-Sliced Concentric Circle</strong> into the
+            <strong>Serene Fractal Kaleidoscope</strong>, and fractures cleanly back into discrete shapes.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature-visual">
+        <svg class="stage-art" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="300" fill="#050508" />
+          <!-- Left: Cutout Square -->
+          <g transform="translate(46 106)">
+            <rect width="72" height="72" fill="#f4f2fa" />
+            <circle cx="46" cy="36" r="16" fill="#050508" />
+          </g>
+          <!-- Arrow 1 -->
+          <path d="M 134 142 L 154 142" stroke="#a69ec0" stroke-width="2" />
+          <!-- Center: Sinuous Vertical Ribbon -->
+          <g transform="translate(172 64)">
+            <path d="M 0 0 C 18 42, -18 84, 0 126 C 18 148, -10 164, 0 176" stroke="#FFE600" stroke-width="10" fill="none" />
+            <path d="M 12 0 C 30 42, -6 84, 12 126 C 30 148, 2 164, 12 176" stroke="#009E49" stroke-width="10" fill="none" />
+            <path d="M 24 0 C 42 42, 6 84, 24 126 C 42 148, 14 164, 24 176" stroke="#0086C9" stroke-width="10" fill="none" />
+            <path d="M 36 0 C 54 42, 18 84, 36 126 C 54 148, 26 164, 36 176" stroke="#E61E25" stroke-width="10" fill="none" />
+          </g>
+          <!-- Arrow 2 -->
+          <path d="M 236 142 L 256 142" stroke="#a69ec0" stroke-width="2" />
+          <!-- Right: Concentric Kaleidoscope -->
+          <g transform="translate(314 142)">
+            <g class="svg-spin">
+              <circle r="44" fill="#FFE600" />
+              <circle r="33" fill="#009E49" />
+              <circle r="22" fill="#0055B8" />
+              <circle r="11" fill="#E61E25" />
+            </g>
+          </g>
+        </svg>
+        <div class="stage-caption">Cutout squares elongate into Ondes ribbons, then curve into concentric rings.</div>
+      </div>
+    </article>
+
+    <!-- FEATURE 4: CYBERNETIC DEPTH CONTROL -->
+    <article id="cybernetics" class="container feature-row reverse">
+      <div class="feature-copy">
+        <div class="feature-kicker">On-Device Computer Vision</div>
+        <h3>Cybernetic Sweet-Spot Depth Control</h3>
+        <p class="feature-lead">
+          <strong>What it’s for:</strong> Instead of nervously darting left and right with every
+          tiny head motion, Le ParC/K anchors its optical axis calmly near the center and responds
+          along depth—creating a gentle cybernetic feedback loop around an ideal viewing sweet spot.
+        </p>
+        <div class="reader-box">
+          <div class="reader-box-label">How it feels in person</div>
+          <p>
+            <strong>Step farther away</strong> and the sculpture subtly magnifies and pushes the
+            fractal kaleidoscope <strong>inward</strong>, drawing you closer. <strong>Step too close</strong>
+            and it opens outward, reversing the radial flow to give you breathing room. Stand at the
+            <strong>sweet spot</strong> and it settles into meditative equilibrium—also mirrored via
+            pinch or scroll zoom when the camera is off.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature-visual">
+        <svg class="stage-art" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="300" fill="#050508" />
+          <g transform="translate(200 150)">
+            <circle r="102" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" stroke-dasharray="5 5" />
+            <circle r="68" stroke="#FFE600" stroke-width="2.5" />
+            <circle r="36" stroke="rgba(0,134,201,0.75)" stroke-width="2" />
+            <circle r="7" fill="#E61E25" />
+            <text x="0" y="-76" text-anchor="middle" fill="#FFE600" font-size="10" font-weight="600" letter-spacing="0.08em">SWEET SPOT</text>
+            <text x="0" y="-114" text-anchor="middle" fill="#a69ec0" font-size="9.5" letter-spacing="0.06em">FAR &rarr; PULLS INWARD</text>
+            <text x="0" y="92" text-anchor="middle" fill="#60a5fa" font-size="9.5" letter-spacing="0.06em">CLOSE &rarr; BREATHES OUT</text>
+          </g>
+        </svg>
+        <div class="stage-caption">Negative-feedback depth control with integrated radial phase and zero jumps.</div>
+      </div>
+    </article>
+
+    <!-- FEATURE 5: ENVIRONMENT & HARMONIZED PIPELINE -->
+    <article id="environment" class="container feature-row">
+      <div class="feature-copy">
+        <div class="feature-kicker">Ambient Telemetry · Input Harmonizer</div>
+        <h3>Outside Sunlight, Inside Shadows, and Heavy Inertia</h3>
+        <p class="feature-lead">
+          <strong>What it’s for:</strong> Life in Le Parc’s art emerges from strictly ordered
+          progressions gently perturbed by the real world. Le ParC/K pairs live IP-geolocated wind
+          and solar elevation with your camera’s ambient room luminance.
+        </p>
+        <div class="reader-box">
+          <div class="reader-box-label">Consolidated, conflict-free motion</div>
+          <p>
+            When it is <strong>bright outside and dark inside</strong>, sharp <em>Continuel-Lumière</em>
+            contrast cuts through deep black shadows. Every external input—vision, audio, weather,
+            and touch—passes through a 3-stage <strong>InputHarmonizer</strong> (temporal ring buffers,
+            conflict arbitration, and critically-damped 2nd-order springs) so movement always carries
+            weighty museum-sculpture inertia.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature-visual">
+        <svg class="stage-art" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="300" fill="#050508" />
+          <!-- Diagonal light shaft cutting through dark room -->
+          <polygon points="120,0 245,0 320,300 195,300" fill="rgba(255,230,0,0.12)" />
+          <!-- Smooth critically-damped wave curve -->
+          <path d="M 30 190 C 90 190, 120 110, 200 150 C 280 190, 310 120, 370 140" stroke="#0086C9" stroke-width="3" fill="none" />
+          <path d="M 30 205 C 90 205, 130 130, 200 165 C 270 200, 310 135, 370 155" stroke="#FFE600" stroke-width="2" fill="none" opacity="0.7" />
+          <circle cx="92" cy="72" r="20" fill="#FFE600" />
+          <text x="92" y="110" text-anchor="middle" fill="#a69ec0" font-size="10" letter-spacing="0.06em">OUTDOOR SUN &amp; WIND</text>
+          <text x="292" y="246" text-anchor="middle" fill="#a69ec0" font-size="10" letter-spacing="0.06em">HARMONIZED ROOM FLOW</text>
+        </svg>
+        <div class="stage-caption">Photometric contrast (outside vs. inside) and damped wind-wave harmonics.</div>
+      </div>
+    </article>
+
+    <!-- FEATURE 6: ADAPTIVE ACOUSTIC POLITENESS -->
+    <article id="acoustics" class="container feature-row reverse">
+      <div class="feature-copy">
+        <div class="feature-kicker">Listen-First Audio</div>
+        <h3>A Calm Chime That Respects the Room</h3>
+        <p class="feature-lead">
+          <strong>What it’s for:</strong> Ambient software should never compete with conversation
+          or add clutter to a loud space. Le ParC/K listens first—translating room hum, voices, and
+          footsteps into gentle wind eddies across the geometry.
+        </p>
+        <div class="reader-box">
+          <div class="reader-box-label">Adaptive acoustic politeness</div>
+          <p>
+            When enabled, an optional glass-and-acrylic harmonic chime continuously measures the
+            room’s ambient noise floor. <strong>If the room is busy or noisy, it automatically mutes
+            itself</strong> so it never adds to the noise—sounding sparsely only when the space
+            around you is calm.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature-visual">
+        <svg class="stage-art" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="300" fill="#050508" />
+          <!-- Calm threshold line -->
+          <line x1="40" y1="150" x2="360" y2="150" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 4" />
+          <text x="52" y="138" fill="#4BBF26" font-size="10" font-weight="600" letter-spacing="0.06em">CALM ROOM · GENTLE CHIME PERMITTED</text>
+          <text x="52" y="170" fill="#E61E25" font-size="10" font-weight="600" letter-spacing="0.06em">NOISY ROOM · AUTO-MUTED</text>
+          <g transform="translate(308 92)">
+            <g class="svg-breathe">
+              <circle r="10" fill="#4BBF26" />
+              <circle r="22" stroke="#4BBF26" stroke-width="1.5" opacity="0.5" />
+              <circle r="34" stroke="#4BBF26" stroke-width="1" opacity="0.25" />
+            </g>
+          </g>
+        </svg>
+        <div class="stage-caption">Acoustic politeness: silent in busy rooms, softly resonant in stillness.</div>
+      </div>
+    </article>
+
+    <!-- PRIVACY BAND -->
+    <section id="privacy" class="container privacy-section">
+      <div class="privacy-band">
+        <div>
+          <h2>100% On-Device. Always Private.</h2>
+          <p>
+            Presence is personal. Every camera frame, optical-flow vector, face-proximity estimate,
+            and microphone spectrum is computed strictly inside your browser. Nothing is recorded,
+            stored, or sent to any server—and the experience works effortlessly even with all
+            sensors turned off.
+          </p>
+          <div style="margin-top: 1.4rem;">
+            <a class="btn btn-primary" href="./play/">Enter Le ParC/K &rarr;</a>
+          </div>
+        </div>
+
+        <ul class="privacy-points">
+          <li><span class="check">&check;</span><span>Zero video, audio, or face data stored or uploaded</span></li>
+          <li><span class="check">&check;</span><span>No raw camera preview ever rendered on screen</span></li>
+          <li><span class="check">&check;</span><span>Graceful fallback with pointer, touch, &amp; local weather</span></li>
+          <li><span class="check">&check;</span><span>Zero accounts, cookies, or analytics trackers</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      <div class="container footer-inner">
+        <div>&copy; 2026 Le ParC/K &middot; Created by Alessio Antonini for <a href="https://www.eyejoy.com" style="text-decoration: underline; text-underline-offset: 3px;">eyejoy.com</a></div>
+        <div class="footer-links">
+          <a href="./play/">Enter Experience</a>
+          <a href="https://www.eyejoy.com" target="_blank" rel="noreferrer">eyejoy.com</a>
+          <a href="https://www.eyejoy.com/eyereader/" target="_blank" rel="noreferrer">EyeReader</a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/landing/landing.ts"></script>
+  </body>
+</html>
