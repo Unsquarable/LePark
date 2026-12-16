@@ -9,7 +9,7 @@ Le ParC/K turns any browser into an ambient, zero-chrome kinetic instrument—de
 ## Philosophy & Artistic Lineage
 
 - **Julio Le Parc Homage:** Rooted in Le Parc’s 14-color closed spectral system (*Série 14*, *La Longue Marche*), *Continuel-Mobile*, *Continuel-Lumière*, and Tate Modern’s *Light. Colour. Action.* retrospective—pure unmixed colors sitting edge-to-edge, deep gallery black over gray, 1-physical-pixel silkscreen crispness (`fwidth`), and life emerging from orderly mathematical progressions gently perturbed by the environment.
-- **eyejoy.com Vision:** Built as a sibling experiment to [EyeReader](https://www.eyejoy.com/eyereader/), showcasing software that perceives your room’s light, sound, and presence strictly on-device with zero cloud uploads, zero raw camera previews, and zero interface clutter.
+- **eyejoy.com Collection:** Part of Alessio Antonini’s [eyejoy.com](https://www.eyejoy.com) repository of projects (alongside [EyeReader](https://www.eyejoy.com/eyereader/)) exploring software that perceives your room’s light, sound, and presence strictly on-device with zero cloud uploads, zero raw camera previews, and zero interface clutter.
 
 ---
 
