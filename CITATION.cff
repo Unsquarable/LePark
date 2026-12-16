@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+title: "Le ParC/K — A Kinetic Optical Instrument"
+message: "If you reference or build upon Le ParC/K, please cite it using this metadata."
+type: software
+authors:
+  - given-names: Alessio
+    family-names: Antonini
+    website: "https://www.eyejoy.com"
+repository-code: "https://github.com/Unsquarable/LePark"
+url: "https://www.eyejoy.com/lepark/"
+license: CC-BY-4.0
+version: "1.0.0"
+date-released: "2026-12-16"
+abstract: >-
+  Le ParC/K is an interactive, zero-chrome kinetic optical web instrument inspired by
+  Julio Le Parc's 14-color chromatic system and kinetic light installations. Part of
+  the eyejoy.com collection of projects, it demonstrates ubiquitous computing, personal
+  computing, and 100% on-device computer vision with cybernetic sweet-spot depth control,
+  zero-crossfade topological transitions, and adaptive acoustic politeness.
+keywords:
+  - Julio Le Parc
+  - kinetic art
+  - optical art
+  - ubiquitous computing
+  - personal computing
+  - on-device computer vision
+  - WebGL
+  - generative audio
+  - eyejoy

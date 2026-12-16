@@ -1,0 +1,18 @@
+{
+  "name": "Le ParC/K — Kinetic Optical Instrument",
+  "short_name": "Le ParC/K",
+  "description": "A living kinetic optical Luna Park inspired by Julio Le Parc and created by Alessio Antonini (eyejoy.com) using ubiquitous computing, personal computing, and 100% on-device computer vision.",
+  "start_url": "./play/",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#050508",
+  "theme_color": "#050508",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

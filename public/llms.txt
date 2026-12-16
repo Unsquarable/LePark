@@ -1,0 +1,26 @@
+# Le ParC/K
+
+> A living kinetic optical Luna Park web instrument inspired by Julio Le Parc and created by Alessio Antonini as part of the eyejoy.com collection of ubiquitous computing, personal computing, and on-device computer vision experiments.
+
+Le ParC/K turns any modern browser into a zero-chrome, full-viewport (`100vw × 100vh`) interactive kinetic sculpture driven by 100% local on-device computer vision, listen-first room acoustics, and live IP-geolocated weather and solar elevation.
+
+## Key Links
+
+- [Project Overview & Manifesto](https://www.eyejoy.com/lepark/): Landing page describing the artistic lineage, cybernetic sensing model, and privacy architecture.
+- [Interactive WebGL Experience](https://www.eyejoy.com/lepark/play/): Full-screen zero-chrome kinetic optical instrument.
+- [Complete Technical & Artistic Reference](https://www.eyejoy.com/lepark/llms-full.txt): Detailed single-file specification for AI agents and researchers.
+- [Source Code (GitHub)](https://github.com/Unsquarable/LePark): Open-source TypeScript, React, Three.js, GLSL, Web Audio, and MediaPipe implementation.
+- [eyejoy.com Project Collection](https://www.eyejoy.com/): Alessio Antonini’s collection of projects exploring ubiquitous computing, personal computing, and computer vision (including [EyeReader](https://www.eyejoy.com/eyereader/)).
+
+## Core Concepts
+
+- **Julio Le Parc Homage:** Uses Le Parc’s calibrated 14-color closed spectral loop (`#FFE600` to `#F7941D`) sitting edge-to-edge with zero gray spacers, deep gallery black (`#020203`), and 1-physical-pixel Retina anti-aliasing (`fwidth`).
+- **Zero-Crossfade Topological Continuum ("Mutate, Don't Fade"):** Every visual chapter physically mutates inside one unified GLSL coordinate space: Progressive Aperture Matrix → Sinuous 14-Color *Ondes* Ribbons → Vertically-Sliced Concentric Circle → Serene Fractal Kaleidoscope → clean fracture back to discrete shapes.
+- **Cybernetic Sweet-Spot Depth Control:** On-device MediaPipe `FaceLandmarker` maps viewer proximity via negative feedback—stepping farther away magnifies and pulls the fractal kaleidoscope inward; stepping too close opens outward; standing at the sweet spot settles into equilibrium.
+- **Adaptive Acoustic Politeness:** Listen-first microphone FFT sensing paired with a calm generative harmonic soundscape and glass chimes that automatically mute whenever the room is noisy (`ambientNoiseFloor >= 0.13`).
+- **100% On-Device Privacy:** Zero video, audio, or face data is recorded, previewed, stored, or transmitted to any server.
+
+## Attribution & License
+
+- **Creator:** Alessio Antonini (`https://www.eyejoy.com`)
+- **License:** Creative Commons Attribution 4.0 International (`CC-BY-4.0`)

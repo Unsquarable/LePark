@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# Sitemap & AI Agent Documentation
+Sitemap: https://www.eyejoy.com/lepark/sitemap.xml
+# LLMs.txt: https://www.eyejoy.com/lepark/llms.txt

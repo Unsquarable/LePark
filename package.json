@@ -1,8 +1,30 @@
 {
   "name": "le-parck",
   "version": "1.0.0",
+  "description": "A living kinetic optical web instrument inspired by Julio Le Parc and created by Alessio Antonini (eyejoy.com) using ubiquitous computing, personal computing, and 100% on-device computer vision.",
   "license": "CC-BY-4.0",
   "author": "Alessio Antonini (https://www.eyejoy.com)",
+  "homepage": "https://www.eyejoy.com/lepark/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Unsquarable/LePark.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Unsquarable/LePark/issues"
+  },
+  "keywords": [
+    "julio-le-parc",
+    "kinetic-art",
+    "optical-art",
+    "ubiquitous-computing",
+    "personal-computing",
+    "computer-vision",
+    "webgl",
+    "glsl",
+    "mediapipe",
+    "generative-audio",
+    "eyejoy"
+  ],
   "private": true,
   "type": "module",
   "scripts": {

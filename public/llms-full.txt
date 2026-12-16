@@ -1,0 +1,82 @@
+# Le ParC/K — Full Technical & Artistic Reference for AI Agents
+
+- **Canonical Landing Page:** https://www.eyejoy.com/lepark/
+- **Interactive Experience:** https://www.eyejoy.com/lepark/play/
+- **GitHub Repository:** https://github.com/Unsquarable/LePark
+- **Creator:** Alessio Antonini (https://www.eyejoy.com)
+- **License:** Creative Commons Attribution 4.0 International (CC BY 4.0)
+- **Parent Collection:** eyejoy.com — Alessio Antonini’s repository of projects exploring ubiquitous computing, personal computing, and on-device computer vision (alongside EyeReader at https://www.eyejoy.com/eyereader/).
+
+---
+
+## 1. Purpose & Artistic Lineage
+
+Le ParC/K ("Le Park" with an optical `C/K` emblem) is a browser-native kinetic optical instrument inspired by Argentine kinetic artist **Julio Le Parc** (*Série 14*, *Continuel-Mobile*, *Continuel-Lumière*, *Ondes*, *La Longue Marche*, and Tate Modern’s *Light. Colour. Action.*).
+
+Just as Le Parc removed motors from his gallery mobiles so air currents, ambient light, and visitor movement could animate strictly ordered geometric progressions, Le ParC/K uses modern personal-device sensors (webcam, microphone, and local weather/astronomy) to turn any screen into an ambient, zero-chrome kinetic sculpture.
+
+It demonstrates three core ideas of **eyejoy.com**:
+1. **Ubiquitous Computing:** Zero-header, zero-scroll, single-view ambient software that belongs to the room rather than a toolbar.
+2. **Personal Computing:** All computer vision, face proximity tracking, and audio spectral analysis execute 100% locally in the browser with zero cloud dependencies, accounts, or telemetry.
+3. **Computer Vision as Physical Dialogue:** Ordinary room light, optical motion, viewer presence, and distance drive smooth, weighty, museum-grade kinetic motion.
+
+---
+
+## 2. Calibrated 14-Color Spectrum (`src/palette/leParc14.ts`)
+
+Le ParC/K uses Julio Le Parc’s closed 14-hue progression with `C¹`-continuous transitions and 1-physical-pixel `fwidth` anti-aliasing (no gray spacer stripes, no muddy outlines):
+
+1. `#FFE600` (Yellow)
+2. `#B5D900` (Yellow-Green)
+3. `#4BBF26` (Leaf Green)
+4. `#009E49` (Emerald)
+5. `#00958F` (Teal)
+6. `#0086C9` (Cyan-Blue)
+7. `#0055B8` (Cobalt)
+8. `#2E3192` (Indigo)
+9. `#662D91` (Violet)
+10. `#A81E78` (Magenta-Violet)
+11. `#D4145A` (Crimson-Magenta)
+12. `#E61E25` (Pure Red)
+13. `#F15A24` (Red-Orange)
+14. `#F7941D` (Warm Orange → loops back to `#FFE600`)
+
+---
+
+## 3. Four-Axis Perceptual & Cybernetic Model (`src/engine/perceptualState.ts`)
+
+1. **Axis I — Attentional Coupling & Cybernetic Sweet-Spot Depth:**
+   - Local WASM MediaPipe `FaceLandmarker` detects viewer presence and apparent proximity.
+   - Lateral gaze travel is anchored calmly near the viewport center (`<= 7.5%`).
+   - Negative-feedback depth control: stepping **farther away** magnifies and pushes the fractal kaleidoscope flow **inward** (`kaleidoPhase` integrates signed velocity over time); stepping **too close** opens outward and reverses the flow; standing at the **sweet spot** settles into serene equilibrium.
+   - Pointer drag, wheel scroll, and touch pinch-zoom mirror these controls when the camera is off.
+2. **Axis II — Photometric Differential (Outside vs. Inside):**
+   - Combines IP-geolocated outdoor weather and astronomical solar elevation (`ipwho.is` / `ipapi.co` + Open-Meteo) with camera-sensed indoor room luminance.
+   - Bright outside + dark inside triggers high-contrast *Continuel-Lumière* chiaroscuro shafts over deep gallery black (`#020203`).
+3. **Axis III — Harmonized Procedural Wind-Wave Field (`src/engine/inputHarmonizer.ts`):**
+   - All sensors pass through a 3-stage pipeline: rolling temporal ring buffers → confidence-weighted conflict arbitration → heavy critically-damped 2nd-order springs.
+   - Wind intensity, direction, and acceleration drive continuous traveling wave phases across the geometry.
+4. **Axis IV — Spatial Entropy & Adaptive Acoustic Politeness (`src/sensors/audioEngine.ts`):**
+   - Optical motion density + microphone FFT spectral density modulate geometric density and wave pacing.
+   - **Adaptive Acoustic Politeness:** A continuous breathing harmonic gallery resonance, spatial echo, and autonomous 14-note Lydian pentatonic glass chimes play **only when the room is calm** (`ambientNoiseFloor < 0.13`), automatically fading to silence whenever the room becomes noisy.
+
+---
+
+## 4. Zero-Crossfade Topological Continuum (`src/renderer/backdropShader.ts`)
+
+Le ParC/K never crossfades between unrelated scenes. Every chapter mutates physically inside one unified GLSL coordinate space controlled by `polarBend`, `louverStretch`, `tileFracture`, `colorBloom`, and `shapeMorph`:
+
+1. **Progressive Aperture Matrix:** Four geometric figures morph smoothly in sequence—orbiting circular-cutout squares, opposing `0°↔180°` pie-wedge fans, studio color-on-color dots, and concentric target disks.
+2. **Sinuous 14-Color *Ondes* Ribbons:** Discrete tiles elongate vertically into undulating 14-color bands.
+3. **Vertically-Sliced Concentric Circle:** Exact conformal arc-bending (`R = (1 - b) / b`) curves the vertical ribbons through stepped vertical slices into circular arcs.
+4. **Serene Fractal Kaleidoscope:** Locks into logarithmic self-similar concentric rings down to a `0.0002` sub-pixel center floor (zero center snap), before fracturing cleanly back into discrete shapes.
+
+---
+
+## 5. Technology Stack & Architecture
+
+- **Frontend:** TypeScript, React 18, Vite 4 (multi-page build with relative `base: './'` for subfolder hosting).
+- **Graphics:** Three.js + custom WebGL/GLSL fragment shader (`src/renderer/backdropShader.ts`).
+- **On-Device AI / CV:** `@mediapipe/tasks-vision` (`FaceLandmarker`) + custom pixel-field optical flow, luminance, and spatial entropy analyzer (`src/sensors/visionEngine.ts`).
+- **Audio:** Pure Web Audio API synthesis + FFT analyser (`src/sensors/audioEngine.ts`).
+- **Testing:** Vitest + Testing Library + jsdom (44 automated unit, resilience, shader, and integration tests).
