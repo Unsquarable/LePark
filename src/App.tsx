@@ -78,6 +78,40 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  // Automatically pause camera and sound whenever the window loses focus or tab is hidden
+  useEffect(() => {
+    const handlePause = () => {
+      visionRef.current.pause();
+      audioRef.current.setPaused(true);
+    };
+
+    const handleResume = () => {
+      if (document.visibilityState !== 'visible') return;
+      audioRef.current.setPaused(false);
+      void visionRef.current.resume().then((ok) => {
+        if (ok) setCameraActive(true);
+      });
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        handlePause();
+      } else if (document.hasFocus()) {
+        handleResume();
+      }
+    };
+
+    window.addEventListener('blur', handlePause);
+    window.addEventListener('focus', handleResume);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener('blur', handlePause);
+      window.removeEventListener('focus', handleResume);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
+
   const handleAwaken = useCallback(async () => {
     if (awakening) return;
     setAwakening(true);

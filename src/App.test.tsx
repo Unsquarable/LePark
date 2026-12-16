@@ -3,16 +3,21 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const startVisionMock = vi.fn().mockResolvedValue(true);
 const stopVisionMock = vi.fn();
+const pauseVisionMock = vi.fn();
+const resumeVisionMock = vi.fn().mockResolvedValue(true);
 const startMicMock = vi.fn().mockResolvedValue(true);
 const stopMicMock = vi.fn();
 const disposeAudioMock = vi.fn();
 const unlockAudioMock = vi.fn();
+const setPausedAudioMock = vi.fn();
 const setChimeEnabledMock = vi.fn();
 
 vi.mock('./sensors/visionEngine', () => ({
   VisionEngine: vi.fn().mockImplementation(() => ({
     start: startVisionMock,
     stop: stopVisionMock,
+    pause: pauseVisionMock,
+    resume: resumeVisionMock,
     update: vi.fn(),
   })),
 }));
@@ -23,6 +28,7 @@ vi.mock('./sensors/audioEngine', () => ({
     startMic: startMicMock,
     stopMic: stopMicMock,
     dispose: disposeAudioMock,
+    setPaused: setPausedAudioMock,
     setChimeEnabled: setChimeEnabledMock,
     update: vi.fn(),
     updateSoundscape: vi.fn(),
@@ -91,6 +97,15 @@ describe('App Integration — Single-View Layout, Sensor Lifecycle & Cleanup', (
     // Toggle camera off from About sheet
     fireEvent.click(screen.getByRole('button', { name: /Vision: On/i }));
     expect(stopVisionMock).toHaveBeenCalledTimes(1);
+
+    // Window blur pauses camera & sound; window focus resumes both
+    fireEvent(window, new Event('blur'));
+    expect(pauseVisionMock).toHaveBeenCalledTimes(1);
+    expect(setPausedAudioMock).toHaveBeenCalledWith(true);
+
+    fireEvent(window, new Event('focus'));
+    expect(resumeVisionMock).toHaveBeenCalledTimes(1);
+    expect(setPausedAudioMock).toHaveBeenCalledWith(false);
 
     // Unmount releases both vision and audio streams cleanly
     unmount();

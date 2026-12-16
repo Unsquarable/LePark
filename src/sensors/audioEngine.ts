@@ -65,6 +65,7 @@ export class AudioEngine {
 
   // Adaptive calm soundscape & chime state
   public chimeEnabled = false;
+  private paused = false;
   private lastChimeMs = 0;
   private nextAutoChimeMs = 0;
   private prevRide = '';
@@ -210,8 +211,49 @@ export class AudioEngine {
     }
   }
 
+  /**
+   * Pauses or resumes all audio output and microphone capture when the window loses/regains focus.
+   */
+  public setPaused(paused: boolean): void {
+    if (this.paused === paused) return;
+    this.paused = paused;
+
+    if (this.stream) {
+      for (const track of this.stream.getTracks()) {
+        track.enabled = !paused;
+      }
+    }
+
+    if (paused) {
+      if (this.politenessBus && this.ctx) {
+        const now = this.ctx.currentTime;
+        if (typeof this.politenessBus.gain.setTargetAtTime === 'function') {
+          this.politenessBus.gain.setTargetAtTime(0.0001, now, 0.08);
+        } else {
+          this.politenessBus.gain.setValueAtTime(0.0001, now);
+        }
+      }
+      if (
+        this.ctx &&
+        this.ctx.state === 'running' &&
+        typeof this.ctx.suspend === 'function'
+      ) {
+        void this.ctx.suspend();
+      }
+    } else {
+      if (
+        this.ctx &&
+        (this.chimeEnabled || this.reading.active) &&
+        this.ctx.state === 'suspended' &&
+        typeof this.ctx.resume === 'function'
+      ) {
+        void this.ctx.resume();
+      }
+    }
+  }
+
   public update(): AudioReading {
-    if (!this.reading.active || !this.analyser || !this.freqData) {
+    if (this.paused || !this.reading.active || !this.analyser || !this.freqData) {
       this.reading.transient *= 0.88;
       this.reading.chimePermitted = true;
       return this.reading;
@@ -355,6 +397,7 @@ export class AudioEngine {
    * Respects Adaptive Acoustic Politeness: silently fades to 0 when the room is noisy.
    */
   public updateSoundscape(state: SoundscapeState, nowMs: number): void {
+    if (this.paused) return;
     const calmness = Math.max(0, 1 - this.reading.ambientNoiseFloor / 0.13);
     const shouldSound =
       this.chimeEnabled && this.reading.chimePermitted && calmness > 0.05;
@@ -481,7 +524,7 @@ export class AudioEngine {
     nowMs: number,
     harmonicPair = false
   ): void {
-    if (!this.chimeEnabled || !this.reading.chimePermitted) return;
+    if (this.paused || !this.chimeEnabled || !this.reading.chimePermitted) return;
     if (nowMs - this.lastChimeMs < 1350) return;
 
     const ctx = this.ensureContext();

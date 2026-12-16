@@ -51,6 +51,8 @@ export class VisionEngine {
   private landmarkerLoading = false;
   private lastVideoTime = -1;
   private lastFaceProcessMs = 0;
+  private paused = false;
+  private resumeOnFocus = false;
 
   // Smoothed face/attention state
   private rawAttention = 0;
@@ -150,6 +152,37 @@ export class VisionEngine {
   }
 
   public stop(): void {
+    this.resumeOnFocus = false;
+    this.releaseStream();
+  }
+
+  /**
+   * Pauses camera capture when the window loses focus, turning off the hardware stream
+   * while remembering whether to resume automatically when focus returns.
+   */
+  public pause(): void {
+    if (this.paused) return;
+    this.paused = true;
+    if (this.reading.active) {
+      this.resumeOnFocus = true;
+      this.releaseStream();
+    }
+  }
+
+  /**
+   * Resumes camera capture when the window regains focus if it was active prior to pause.
+   */
+  public async resume(): Promise<boolean> {
+    if (!this.paused) return this.reading.active;
+    this.paused = false;
+    if (this.resumeOnFocus) {
+      this.resumeOnFocus = false;
+      return this.start();
+    }
+    return false;
+  }
+
+  private releaseStream(): void {
     this.reading.active = false;
     this.reading.attention = 0;
     this.reading.viewerCount = 0;
