@@ -116,7 +116,8 @@ export const BACKDROP_FRAGMENT_SHADER = /* glsl */ `
     // Cybernetic Sweet-Spot Depth Zoom (anchored calmly near center — minimal X/Y travel!)
     float zoomScale = mix(1.56, 0.48, clamp(uZoom, 0.0, 1.0));
     vec2 rawP = (vUv - 0.5) * aspect;
-    vec2 calmAnchor = gazeP * 0.065;
+    vec2 sharedGaze = mix(gazeP, gazeP2, clamp(uGaze2Weight, 0.0, 1.0) * 0.35);
+    vec2 calmAnchor = sharedGaze * 0.065;
     vec2 p = calmAnchor + (rawP - calmAnchor) * zoomScale;
 
     // Exact 1.0 physical screen pixel in world units (razor-crisp silkscreen edges!)
@@ -200,13 +201,6 @@ export const BACKDROP_FRAGMENT_SHADER = /* glsl */ `
     vec3 currHue = sampleLeParcCrispEdge(colorU, angAA);
     vec3 nextHue = sampleLeParcCrispEdge(colorUNext, angAA);
     vec3 solidRibbonColor = mix(currHue, nextHue, smoothstep(1.0 - radAA, 1.0, ringFrac));
-
-    if (uGaze2Weight > 0.12 && b > 0.6) {
-      float kDist2 = length(p - gazeP2 * 0.065);
-      float r2 = fract(log(max(kDist2, 0.0002)) * ringFreq + uKaleidoPhase);
-      float r2Mask = smoothstep(0.48, 0.495, r2) * (1.0 - smoothstep(0.76, 0.775, r2));
-      solidRibbonColor = mix(solidRibbonColor, sampleLeParcCrispEdge(colorU + 7.0, angAA), r2Mask * uGaze2Weight * 0.42 * b);
-    }
 
     // =========================================================================
     // FOUR AUTHENTIC LE PARC FIGURES INSIDE THE PROGRESSIVE MATRIX (uShapeMorph 0..4)
