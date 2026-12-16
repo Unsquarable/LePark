@@ -74,13 +74,15 @@ export const App: React.FC = () => {
     const audio = audioRef.current;
     return () => {
       vision.stop();
-      audio.stopMic();
+      audio.dispose();
     };
   }, []);
 
   const handleAwaken = useCallback(async () => {
     if (awakening) return;
     setAwakening(true);
+    // Synchronously unlock Web Audio inside the click gesture before awaiting permissions
+    audioRef.current.unlockAudio();
     try {
       const [camOk, micOk] = await Promise.all([
         visionRef.current.start(),
@@ -88,7 +90,7 @@ export const App: React.FC = () => {
       ]);
       setCameraActive(camOk);
       setMicActive(micOk);
-      // Enable the calm-only chime gracefully when awakening (auto-mutes if room is noisy!)
+      // Enable the calm-only soundscape gracefully when awakening (auto-mutes if room is noisy!)
       audioRef.current.setChimeEnabled(true);
       setChimeEnabled(true);
     } finally {

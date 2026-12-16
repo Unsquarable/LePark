@@ -151,15 +151,33 @@ export const LeParcCanvas: React.FC<LeParcCanvasProps> = ({
       pointer.vx *= Math.pow(0.02, dt);
       pointer.vy *= Math.pow(0.02, dt);
 
-      // Calm-only adaptive chime:
-      // Never adds to noise; when room is calm, softly chimes on gentle gust or gaze lock
+      // Continuous calm-only ambient soundscape + autonomous suspended-mobile chimes:
+      // Respects Adaptive Acoustic Politeness (auto-mutes smoothly whenever the room is noisy)
+      audioRef.current.updateSoundscape(
+        {
+          colorPhase: state.colorPhase,
+          windIntensity: state.windIntensity,
+          wavePhase: state.wavePhase,
+          turbulence: state.turbulence,
+          attention: state.attention,
+          proximityZoom: state.proximityZoom,
+          polarBend: state.polarBend,
+          louverStretch: state.louverStretch,
+          entropy: state.entropy,
+          ride: state.ride,
+          gazeX: state.gazeX,
+        },
+        now
+      );
+
+      // Expressive gesture / gust accent chime when room is calm
       const attentionRise = state.attention - prevAttention;
       prevAttention = state.attention;
       if (
         audio.chimePermitted &&
-        (attentionRise > 0.014 ||
-          state.transientPulse > 0.45 ||
-          Math.hypot(pointer.vx, pointer.vy) > 0.45)
+        (attentionRise > 0.008 ||
+          state.transientPulse > 0.35 ||
+          Math.hypot(pointer.vx, pointer.vy) > 0.32)
       ) {
         audioRef.current.triggerCalmChime(
           state.colorPhase,

@@ -5,6 +5,8 @@ const startVisionMock = vi.fn().mockResolvedValue(true);
 const stopVisionMock = vi.fn();
 const startMicMock = vi.fn().mockResolvedValue(true);
 const stopMicMock = vi.fn();
+const disposeAudioMock = vi.fn();
+const unlockAudioMock = vi.fn();
 const setChimeEnabledMock = vi.fn();
 
 vi.mock('./sensors/visionEngine', () => ({
@@ -17,10 +19,13 @@ vi.mock('./sensors/visionEngine', () => ({
 
 vi.mock('./sensors/audioEngine', () => ({
   AudioEngine: vi.fn().mockImplementation(() => ({
+    unlockAudio: unlockAudioMock,
     startMic: startMicMock,
     stopMic: stopMicMock,
+    dispose: disposeAudioMock,
     setChimeEnabled: setChimeEnabledMock,
     update: vi.fn(),
+    updateSoundscape: vi.fn(),
   })),
 }));
 
@@ -90,6 +95,6 @@ describe('App Integration — Single-View Layout, Sensor Lifecycle & Cleanup', (
     // Unmount releases both vision and audio streams cleanly
     unmount();
     expect(stopVisionMock).toHaveBeenCalledTimes(2);
-    expect(stopMicMock).toHaveBeenCalledTimes(1);
+    expect(disposeAudioMock).toHaveBeenCalledTimes(1);
   });
 });

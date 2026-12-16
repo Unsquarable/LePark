@@ -208,4 +208,65 @@ describe('AudioEngine & Adaptive Acoustic Politeness', () => {
     engine.triggerCalmChime(2, 0.8, 4000);
     expect(createdOscillators).toHaveLength(4);
   });
+
+  it('runs a continuous calm harmonic soundscape + autonomous chime cadence and mutes cleanly when noisy', async () => {
+    const { MockAudioContext, createdOscillators, createdGains } = createMockWebAudio(bins);
+    vi.stubGlobal('AudioContext', MockAudioContext);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: {
+        getUserMedia: vi.fn().mockResolvedValue({
+          getTracks: () => [{ stop: stopTrackMock }],
+        }),
+      },
+      configurable: true,
+    });
+
+    const engine = new AudioEngine();
+    await engine.startMic();
+    engine.setChimeEnabled(true);
+
+    // Calm room
+    bins.fill(1);
+    for (let step = 0; step < 15; step++) engine.update();
+
+    const baseState = {
+      colorPhase: 2.5,
+      windIntensity: 0.4,
+      wavePhase: 1.2,
+      turbulence: 0.2,
+      attention: 0.5,
+      proximityZoom: 0.5,
+      polarBend: 0.8,
+      louverStretch: 0.1,
+      entropy: 0.3,
+      ride: 'kaleidoscope',
+      gazeX: 0.5,
+    };
+
+    // Initializes the 3 continuous harmonic bed oscillators
+    engine.updateSoundscape(baseState, 1000);
+    expect(createdOscillators).toHaveLength(3);
+
+    // Autonomous chime fires after calm cadence (~1.4s initial wait)
+    engine.updateSoundscape(baseState, 2600);
+    expect(createdOscillators.length).toBeGreaterThan(3);
+
+    // Noisy room immediately drives politeness bus down to silence (0.0001) and blocks new chimes
+    const oscCountBeforeNoise = createdOscillators.length;
+    for (let i = 1; i < 90; i++) bins[i] = 180;
+    for (let step = 0; step < 80; step++) engine.update();
+    expect(engine.reading.chimePermitted).toBe(false);
+
+    engine.updateSoundscape(baseState, 9000);
+    expect(createdOscillators).toHaveLength(oscCountBeforeNoise);
+    const politenessGainCalls = createdGains[0].gain.setValueAtTime.mock.calls;
+    expect(politenessGainCalls[politenessGainCalls.length - 1][0]).toBeCloseTo(0.0001, 4);
+
+    // dispose() stops both mic tracks and the 3 continuous drone oscillators
+    engine.dispose();
+    expect(stopTrackMock).toHaveBeenCalledTimes(1);
+    expect(createdOscillators[0].stop).toHaveBeenCalled();
+    expect(createdOscillators[1].stop).toHaveBeenCalled();
+    expect(createdOscillators[2].stop).toHaveBeenCalled();
+  });
 });

@@ -97,7 +97,7 @@ describe('UI Components (LeParcLogo, WatermarkIntro, AboutSheet)', () => {
     expect(screen.getByText(/Optical Pull \(Lens\) · 2/i)).toBeInTheDocument();
     expect(screen.getByText(/Chiaroscuro Shafts/i)).toBeInTheDocument();
     expect(screen.getByText(/Busy · Chime Muted/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Calm Chime: Auto-Muted/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Calm Sound: Auto-Muted/i })).toBeInTheDocument();
 
     // Toggles fire callbacks cleanly
     fireEvent.click(screen.getByRole('button', { name: /Vision: On/i }));
@@ -106,7 +106,7 @@ describe('UI Components (LeParcLogo, WatermarkIntro, AboutSheet)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Room Mic: On/i }));
     expect(onToggleMic).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: /Calm Chime: Auto-Muted/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Calm Sound: Auto-Muted/i }));
     expect(onToggleChime).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Shafts' }));

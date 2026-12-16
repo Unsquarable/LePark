@@ -288,9 +288,9 @@ export const AboutSheet: React.FC<AboutSheetProps> = ({
               label={
                 chimeEnabled
                   ? telemetry.chimePermitted
-                    ? 'Calm Chime: On'
-                    : 'Calm Chime: Auto-Muted'
-                  : 'Calm Chime: Off'
+                    ? 'Calm Sound: On'
+                    : 'Calm Sound: Auto-Muted'
+                  : 'Calm Sound: Off'
               }
               active={chimeEnabled && telemetry.chimePermitted}
               onClick={onToggleChime}
