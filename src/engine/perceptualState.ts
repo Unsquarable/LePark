@@ -262,18 +262,18 @@ export class PerceptualEngine {
 
     // --- 5. UNIFIED TOPOLOGICAL TRANSITION COORDINATES (ZERO FADES!) ---
     // Serene chapter timing:
-    // - morph-matrix gets 44s so all 4 figures (Cutout Squares, Rotating Semicircles,
-    //   Dots in Squares, Target Disks) each develop fully (~11s each) before stretching!
+    // - morph-matrix gets 56s so all 4 figures (Cutout Squares, Rotating Semicircles,
+    //   Dots in Squares, Target Disks) each develop fully (~14s each) before stretching!
     // - color-louvers (Ondes Ribbons) gets 28s
     // - kaleidoscope gets 32s
     if (this.state.stageFocus === 0) {
       if (this.manualRideTimer > 0) {
         this.manualRideTimer -= clampedDt;
       } else if (this.autoCycleRides) {
-        const cyclePos = this.state.time % 104;
-        if (cyclePos < 44) {
+        const cyclePos = this.state.time % 116;
+        if (cyclePos < 56) {
           this.state.ride = 'morph-matrix';
-        } else if (cyclePos < 72) {
+        } else if (cyclePos < 84) {
           this.state.ride = 'color-louvers';
         } else {
           this.state.ride = 'kaleidoscope';
@@ -316,10 +316,10 @@ export class PerceptualEngine {
     this.state.tileFracture += (targetTileFracture - this.state.tileFracture) * geomRate;
     this.state.colorBloom += (targetColorBloom - this.state.colorBloom) * geomRate;
 
-    // Advance the 4 Matrix figures primarily while in morph-matrix (~11s per figure -> all 4 fully developed!):
+    // Advance the 4 Matrix figures primarily while in morph-matrix (~14s per figure -> full choreography!):
     // 0..1: Orbiting Cutout Squares -> 1..2: Rotating Semicircles
     // 2..3: Studio Color-on-Color Dots in Squares -> 3..4: Concentric Target Disks
-    const shapeSpeed = this.state.tileFracture > 0.5 ? 0.091 : 0.015;
+    const shapeSpeed = this.state.tileFracture > 0.5 ? 0.071 : 0.012;
     this.state.shapeMorph = (this.state.shapeMorph + clampedDt * shapeSpeed) % 4.0;
 
     // Slow, serene 14-color drift (warmed & lifted gently by Joy)

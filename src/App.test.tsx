@@ -109,9 +109,15 @@ describe('App Integration — Single-View Layout, Sensor Lifecycle & Cleanup', (
     expect(resumeVisionMock).toHaveBeenCalledTimes(1);
     expect(setPausedAudioMock).toHaveBeenCalledWith(false);
 
+    // Pressing Escape stops camera & sound and brings back the central "tap to awaken" pill
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(stopMicMock).toHaveBeenCalled();
+    expect(setChimeEnabledMock).toHaveBeenCalledWith(false);
+    expect(screen.getByRole('button', { name: /tap to awaken/i })).toBeInTheDocument();
+
     // Unmount releases both vision and audio streams cleanly
     unmount();
-    expect(stopVisionMock).toHaveBeenCalledTimes(2);
+    expect(stopVisionMock).toHaveBeenCalledTimes(3);
     expect(disposeAudioMock).toHaveBeenCalledTimes(1);
   });
 });

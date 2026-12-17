@@ -123,10 +123,12 @@ export const BACKDROP_FRAGMENT_SHADER = /* glsl */ `
     // Exact 1.0 physical screen pixel in world units (razor-crisp silkscreen edges!)
     float px = (0.85 / max(1.0, uResolution.y)) * zoomScale;
 
-    // Pure gallery black (more black than gray!) vs crisp modernist white cube
+    // Pure gallery black background (#020203) — never washed-out medium gray!
+    // Switches cleanly to modernist white cube only in truly bright sunlit rooms.
     vec3 darkWall = vec3(0.005, 0.005, 0.008);
     vec3 whiteWall = vec3(0.96, 0.958, 0.95);
-    vec3 baseWall = mix(darkWall, whiteWall, uGalleryLightness);
+    float wallWhite = smoothstep(0.78, 0.95, uGalleryLightness);
+    vec3 baseWall = mix(darkWall, whiteWall, wallWhite);
 
     float b = smoothstep(0.0, 1.0, clamp(uPolarBend, 0.0, 1.0));
     float stretch = smoothstep(0.0, 1.0, clamp(uLouverStretch, 0.0, 1.0));
@@ -222,19 +224,21 @@ export const BACKDROP_FRAGMENT_SHADER = /* glsl */ `
     vec2 qSemi = rot2(semiAngle) * tileUv;
     float dSemiCircle = sdPieWedge(qSemi, 0.41, PI * 0.5);
 
-    // Figure 2 (Image 4): Crisp circular dot inside square (Studio 14-color dot progression!)
-    float dDotCircle = length(tileUv) - (0.28 + 0.05 * sin(orderPhase));
+    // Figure 2 (Image 4): Studio color-on-color circular dot gliding & pulsing inside each square!
+    vec2 dotGlide = vec2(cos(orderPhase * 0.85), sin(orderPhase * 0.85)) * 0.075;
+    float dotRadius = 0.25 + 0.10 * sin(orderPhase * 1.15);
+    float dDotCircle = length(tileUv - dotGlide) - dotRadius;
     float dFullSquare = sdBox(tileUv, vec2(0.45));
 
     // Figure 3 (Image 5): Crisp concentric target disk
     float dTargetDisk = length(tileUv) - 0.39;
 
-    // Smooth 4-figure shape weights
+    // Generous pure hold plateau (0.76) per figure so every geometry showcases its full movement
     float m = mod(uShapeMorph, 4.0);
-    float wFig0 = (m < 1.0) ? (1.0 - smoothstep(0.65, 1.0, m)) : (m > 3.65 ? smoothstep(3.65, 4.0, m) : 0.0);
-    float wFig1 = smoothstep(0.65, 1.0, m) * (1.0 - smoothstep(1.65, 2.0, m));
-    float wFig2 = smoothstep(1.65, 2.0, m) * (1.0 - smoothstep(2.65, 3.0, m));
-    float wFig3 = smoothstep(2.65, 3.0, m) * (1.0 - smoothstep(3.65, 4.0, m));
+    float wFig0 = (m < 1.0) ? (1.0 - smoothstep(0.76, 1.0, m)) : (m > 3.76 ? smoothstep(3.76, 4.0, m) : 0.0);
+    float wFig1 = smoothstep(0.76, 1.0, m) * (1.0 - smoothstep(1.76, 2.0, m));
+    float wFig2 = smoothstep(1.76, 2.0, m) * (1.0 - smoothstep(2.76, 3.0, m));
+    float wFig3 = smoothstep(2.76, 3.0, m) * (1.0 - smoothstep(3.76, 4.0, m));
     float wFigSum = max(0.0001, wFig0 + wFig1 + wFig2 + wFig3);
     wFig0 /= wFigSum; wFig1 /= wFigSum; wFig2 /= wFigSum; wFig3 /= wFigSum;
 
@@ -287,8 +291,9 @@ export const BACKDROP_FRAGMENT_SHADER = /* glsl */ `
     float louverSheen = mix(1.0, 0.68 + 0.32 * louverForeshorten, stretch * (1.0 - b));
     tileColor *= louverSheen;
 
-    vec3 shadowTint = mix(vec3(0.0, 0.0, 0.002), vec3(0.12, 0.12, 0.14), uGalleryLightness);
-    vec3 col = mix(baseWall, shadowTint, shadowMask * (0.85 + uChiaroscuro * 0.15));
+    // Inverted black/gray: pure black gallery background with crisp graphite-gray cast shades!
+    vec3 shadowTint = mix(vec3(0.11, 0.11, 0.13), vec3(0.16, 0.16, 0.18), wallWhite);
+    vec3 col = mix(baseWall, shadowTint, shadowMask * (0.88 + uChiaroscuro * 0.12));
     col = mix(col, tileColor, tileMask);
 
     // Sub-pixel focal convergence at the infinitesimal Kaleidoscope singularity (< 2px)

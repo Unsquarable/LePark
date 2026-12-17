@@ -81,6 +81,24 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  // Press Escape to stop camera & sound and return to the central "Enter Le ParC/K" pill
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      visionRef.current.stop();
+      audioRef.current.stopMic();
+      audioRef.current.setChimeEnabled(false);
+      audioRef.current.setPaused(true);
+      setCameraActive(false);
+      setMicActive(false);
+      setChimeEnabled(false);
+      setAboutOpen(false);
+      setSettled(false);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, []);
+
   // Automatically pause camera and sound whenever the window loses focus or tab is hidden
   // (Guarded by awakeningRef so browser permission popups never prematurely kill the camera!)
   useEffect(() => {

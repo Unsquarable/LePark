@@ -147,6 +147,13 @@ export const WatermarkIntro: React.FC<WatermarkIntroProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [shattering, burstOrigin]);
 
+  useEffect(() => {
+    if (!settled) {
+      setShattering(false);
+      setBurstOrigin(null);
+    }
+  }, [settled]);
+
   const handleClick = () => {
     if (awakening || shattering) return;
     const rect = pillRef.current?.getBoundingClientRect() ?? null;
