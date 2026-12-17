@@ -154,13 +154,13 @@ export const AboutSheet: React.FC<AboutSheetProps> = ({
             ))}
           </div>
 
-          {/* Manifesto */}
+          {/* Manifesto & Narrative System Description */}
           <p
             style={{
               fontSize: 12.5,
               lineHeight: 1.55,
               color: mutedInk,
-              marginBottom: 14,
+              marginBottom: 10,
             }}
           >
             A kinetic optical Luna Park by{' '}
@@ -186,9 +186,31 @@ export const AboutSheet: React.FC<AboutSheetProps> = ({
             </strong>{' '}
             (<em>Continuel-Mobile</em>, <em>Ondes</em>, <em>La Longue Marche</em>
             )—combining ubiquitous computing, personal computing, and 100%
-            on-device computer vision. Look at it to be pulled inside like a
-            telescope; look away and it mirrors the light, sound, and motion of
-            your room.
+            on-device computer vision.
+          </p>
+
+          <p
+            style={{
+              fontSize: 12,
+              lineHeight: 1.55,
+              color: mutedInk,
+              marginBottom: 14,
+            }}
+          >
+            <strong style={{ color: surfaceInk, fontWeight: 500 }}>
+              How your environment shapes the piece:
+            </strong>{' '}
+            Outdoor sun angle, cloud cover, and wind are paired with your
+            camera’s indoor room brightness and motion—filtered through a heavy
+            inertia harmonizer so movements never jitter. When it is bright
+            outside and dark inside, deep gallery shadows lengthen; wind and
+            room motion send traveling waves across rotating semicircles, cutout
+            squares, studio dots, and undulating 14-color ribbons. Stepping
+            farther away gently draws the Fractal Kaleidoscope inward, while
+            stepping too close opens it outward toward a serene sweet spot. In
+            quiet rooms, a soft harmonic soundscape breathes with the geometry
+            and replies to a hand clap with a glass chime—silently fading away
+            whenever the room grows noisy or the window loses focus.
           </p>
 
           {/* 4-Axis Live Telemetry */}

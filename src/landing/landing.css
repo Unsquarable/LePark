@@ -325,6 +325,59 @@ button:focus-visible {
   font-weight: 600;
 }
 
+/* Factors & View-by-View Breakdown */
+.factors-section {
+  border-top: 1px solid var(--border);
+  padding-block: clamp(3.5rem, 7vw, 5.5rem);
+}
+
+.factors-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.35rem;
+}
+
+.factor-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 1.4rem 1.45rem;
+}
+
+.factor-card h3 {
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.25rem;
+}
+
+.factor-source {
+  font-size: 0.84rem;
+  color: var(--accent);
+  margin-bottom: 1rem;
+}
+
+.factor-views {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+}
+
+.factor-views dt {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg);
+  margin-bottom: 0.15rem;
+}
+
+.factor-views dd {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0;
+}
+
 /* Privacy / On-Device Band */
 .privacy-section {
   padding-top: clamp(2rem, 4vw, 3rem);

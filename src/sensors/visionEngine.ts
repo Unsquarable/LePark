@@ -86,21 +86,25 @@ export class VisionEngine {
     this.ctx = ctx;
   }
 
-  public async start(): Promise<boolean> {
+  public async start(existingStream?: MediaStream): Promise<boolean> {
+    this.paused = false;
+    this.resumeOnFocus = false;
     if (this.reading.active) return true;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (!existingStream && (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)) {
       return false;
     }
 
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 640 },
-          height: { ideal: 480 },
-          facingMode: 'user',
-        },
-        audio: false,
-      });
+      this.stream =
+        existingStream ??
+        (await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+            facingMode: 'user',
+          },
+          audio: false,
+        }));
 
       const video = document.createElement('video');
       video.srcObject = this.stream;

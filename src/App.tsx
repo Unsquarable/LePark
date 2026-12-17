@@ -39,6 +39,7 @@ export const App: React.FC = () => {
   const visionRef = useRef<VisionEngine>(new VisionEngine());
   const audioRef = useRef<AudioEngine>(new AudioEngine());
   const perceptualRef = useRef<PerceptualEngine>(new PerceptualEngine());
+  const awakeningRef = useRef(false);
 
   const [envState, setEnvState] = useState<IpEnvironmentData>(envRef.current);
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot>(INITIAL_TELEMETRY);
@@ -79,14 +80,16 @@ export const App: React.FC = () => {
   }, []);
 
   // Automatically pause camera and sound whenever the window loses focus or tab is hidden
+  // (Guarded by awakeningRef so browser permission popups never prematurely kill the camera!)
   useEffect(() => {
     const handlePause = () => {
+      if (awakeningRef.current) return;
       visionRef.current.pause();
       audioRef.current.setPaused(true);
     };
 
     const handleResume = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (awakeningRef.current || document.visibilityState !== 'visible') return;
       audioRef.current.setPaused(false);
       void visionRef.current.resume().then((ok) => {
         if (ok) setCameraActive(true);
@@ -113,21 +116,69 @@ export const App: React.FC = () => {
   }, []);
 
   const handleAwaken = useCallback(async () => {
-    if (awakening) return;
+    if (awakening || awakeningRef.current) return;
+    awakeningRef.current = true;
     setAwakening(true);
     // Synchronously unlock Web Audio inside the click gesture before awaiting permissions
     audioRef.current.unlockAudio();
     try {
+      // Request Camera + Microphone together in ONE unified permission prompt
+      let videoStream: MediaStream | undefined;
+      let audioStream: MediaStream | undefined;
+      if (
+        navigator.mediaDevices &&
+        typeof navigator.mediaDevices.getUserMedia === 'function'
+      ) {
+        try {
+          const combined = await navigator.mediaDevices.getUserMedia({
+            video: {
+              width: { ideal: 640 },
+              height: { ideal: 480 },
+              facingMode: 'user',
+            },
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: false,
+              autoGainControl: false,
+            },
+          });
+          const vTracks =
+            typeof combined.getVideoTracks === 'function'
+              ? combined.getVideoTracks()
+              : [];
+          const aTracks =
+            typeof combined.getAudioTracks === 'function'
+              ? combined.getAudioTracks()
+              : [];
+          if (vTracks.length > 0) {
+            videoStream =
+              typeof MediaStream !== 'undefined'
+                ? new MediaStream(vTracks)
+                : combined;
+          }
+          if (aTracks.length > 0) {
+            audioStream =
+              typeof MediaStream !== 'undefined'
+                ? new MediaStream(aTracks)
+                : combined;
+          }
+        } catch {
+          // Combined prompt failed (e.g. device missing cam or mic); fall back gracefully below
+        }
+      }
+
       const [camOk, micOk] = await Promise.all([
-        visionRef.current.start(),
-        audioRef.current.startMic(),
+        visionRef.current.start(videoStream),
+        audioRef.current.startMic(audioStream),
       ]);
       setCameraActive(camOk);
       setMicActive(micOk);
       // Enable the calm-only soundscape gracefully when awakening (auto-mutes if room is noisy!)
+      audioRef.current.setPaused(false);
       audioRef.current.setChimeEnabled(true);
       setChimeEnabled(true);
     } finally {
+      awakeningRef.current = false;
       setAwakening(false);
       setSettled(true);
     }

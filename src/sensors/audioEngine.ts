@@ -137,21 +137,24 @@ export class AudioEngine {
     }
   }
 
-  public async startMic(): Promise<boolean> {
+  public async startMic(existingStream?: MediaStream): Promise<boolean> {
+    this.paused = false;
     if (this.reading.active) return true;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (!existingStream && (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)) {
       return false;
     }
 
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: false,
-          autoGainControl: false,
-        },
-        video: false,
-      });
+      this.stream =
+        existingStream ??
+        (await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: false,
+            autoGainControl: false,
+          },
+          video: false,
+        }));
 
       const ctx = this.ensureContext();
       if (!ctx) return false;

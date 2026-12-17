@@ -4,7 +4,7 @@
   "description": "A living kinetic optical Luna Park inspired by Julio Le Parc and created by Alessio Antonini (eyejoy.com) using ubiquitous computing, personal computing, and 100% on-device computer vision.",
   "start_url": "./play/",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "background_color": "#050508",
   "theme_color": "#050508",
   "icons": [
