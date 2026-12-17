@@ -18,13 +18,25 @@ export class KineticScene {
   private camera: THREE.OrthographicCamera;
   private uniforms: Record<string, THREE.IUniform>;
 
+  private computeOptimalDpr(width: number, height: number): number {
+    const raw = window.devicePixelRatio || 1;
+    // Cap pixel density on large 4K/5K desktop displays to keep GPU cool
+    // while preserving crisp analytical fwidth() silkscreen edges
+    const maxDpr = width * height > 1_800_000 ? 1.35 : 1.5;
+    return Math.min(raw, maxDpr);
+  }
+
   constructor(container: HTMLElement) {
+    // Fullscreen quad uses analytical fwidth() AA in GLSL — hardware MSAA is redundant
+    // and wastes 4x framebuffer bandwidth on 4K/5K Retina displays.
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: false,
       alpha: false,
-      powerPreference: 'high-performance',
+      powerPreference: 'low-power',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(
+      this.computeOptimalDpr(container.clientWidth, container.clientHeight)
+    );
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     container.appendChild(this.renderer.domElement);
 
@@ -76,6 +88,7 @@ export class KineticScene {
   public resize(width: number, height: number): void {
     const w = Math.max(1, width);
     const h = Math.max(1, height);
+    this.renderer.setPixelRatio(this.computeOptimalDpr(w, h));
     this.renderer.setSize(w, h);
     this.uniforms.uResolution.value.set(w, h);
   }

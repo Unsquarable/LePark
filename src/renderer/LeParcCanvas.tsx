@@ -130,9 +130,30 @@ export const LeParcCanvas: React.FC<LeParcCanvasProps> = ({
     let lastTime = performance.now();
     let lastTelemetryMs = 0;
     let prevAttention = 0;
+    let isPaused = document.hidden;
+
+    const handleRenderPause = () => {
+      isPaused = true;
+    };
+    const handleRenderResume = () => {
+      if (document.hidden) return;
+      isPaused = false;
+      lastTime = performance.now();
+    };
+    const handleVis = () => {
+      if (document.hidden) handleRenderPause();
+      else if (document.hasFocus()) handleRenderResume();
+    };
+    window.addEventListener('blur', handleRenderPause);
+    window.addEventListener('focus', handleRenderResume);
+    document.addEventListener('visibilitychange', handleVis);
 
     const loop = (now: number) => {
       rafId = requestAnimationFrame(loop);
+      if (isPaused || document.hidden) {
+        lastTime = now;
+        return;
+      }
       const dt = (now - lastTime) / 1000;
       lastTime = now;
 
@@ -196,8 +217,8 @@ export const LeParcCanvas: React.FC<LeParcCanvasProps> = ({
 
       scene.render(dt, state);
 
-      // Throttled UI telemetry (~6Hz) so React never interferes with 60fps WebGL
-      if (now - lastTelemetryMs > 165) {
+      // Throttled UI telemetry (~2.4Hz) so React stays whisper-quiet on CPU
+      if (now - lastTelemetryMs > 420) {
         lastTelemetryMs = now;
         onTelemetry({
           attention: state.attention,
@@ -224,6 +245,9 @@ export const LeParcCanvas: React.FC<LeParcCanvasProps> = ({
 
     return () => {
       cancelAnimationFrame(rafId);
+      window.removeEventListener('blur', handleRenderPause);
+      window.removeEventListener('focus', handleRenderResume);
+      document.removeEventListener('visibilitychange', handleVis);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('keydown', handleKeyDown);
       container.removeEventListener('wheel', handleWheel);

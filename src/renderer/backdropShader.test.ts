@@ -54,7 +54,7 @@ describe('GLSL Backdrop Shader Contract & Zero-Crossfade Guards', () => {
 
   it('implements Le Parc 14-color closed loop sampling without atan branch-cut seams', () => {
     expect(BACKDROP_FRAGMENT_SHADER).toContain('uniform vec3 uPalette[14];');
-    expect(BACKDROP_FRAGMENT_SHADER).toContain('for (int i = 0; i < 14; i++)');
+    expect(BACKDROP_FRAGMENT_SHADER).toContain('uPalette[13]');
     expect(BACKDROP_FRAGMENT_SHADER).toContain('fract(angle01 + ringRot) * 14.0');
     expect(BACKDROP_FRAGMENT_SHADER).not.toContain('(14.0 / TAU) * 0.25');
   });

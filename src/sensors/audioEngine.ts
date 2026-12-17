@@ -256,8 +256,8 @@ export class AudioEngine {
 
       this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
       this.timeData = new Float32Array(this.analyser.fftSize);
-      const sampleRate = ctx.sampleRate || 48000;
-      this.pcmRing = new Float32Array(Math.max(16000, Math.round(sampleRate)));
+      // Native YAMNet 16 kHz ring buffer (0.975s = 15,600 samples) — avoids main-thread 48k->16k resampling!
+      this.pcmRing = new Float32Array(15600);
       this.pcmWritePos = 0;
       this.reading.active = true;
       void this.initAudioClassifier();
@@ -470,18 +470,20 @@ export class AudioEngine {
         hasTimeDomain = true;
       }
 
-      // Feed mono PCM ring buffer for local YAMNet affective classification (~2 Hz)
+      // Feed decimated 16 kHz mono PCM ring buffer for local YAMNet (~0.8 Hz / 1200ms)
       if (this.pcmRing && this.classifier && this.ctx) {
         const ring = this.pcmRing;
         const rLen = ring.length;
-        for (let i = 0; i < this.timeData.length; i++) {
+        const srcRate = this.ctx.sampleRate || 48000;
+        const decimate = Math.max(1, Math.round(srcRate / 16000));
+        for (let i = 0; i < this.timeData.length; i += decimate) {
           ring[this.pcmWritePos] = this.timeData[i];
           this.pcmWritePos = (this.pcmWritePos + 1) % rLen;
         }
-        if (nowMs - this.lastClassifyMs >= 520) {
+        if (nowMs - this.lastClassifyMs >= 1200) {
           this.lastClassifyMs = nowMs;
           try {
-            const results = this.classifier.classify(ring, this.ctx.sampleRate || 48000);
+            const results = this.classifier.classify(ring, 16000);
             const cats = results?.[0]?.classifications?.[0]?.categories;
             if (cats && cats.length > 0) {
               const affective = classifyAudioCategories(cats);

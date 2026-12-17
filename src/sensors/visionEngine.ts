@@ -93,7 +93,8 @@ export class VisionEngine {
   private landmarker: FaceLandmarker | null = null;
   private landmarkerLoading = false;
   private lastVideoTime = -1;
-  private lastFaceProcessMs = 0;
+  private lastPixelProcessMs = -1000;
+  private lastFaceProcessMs = -1000;
   private paused = false;
   private resumeOnFocus = false;
 
@@ -146,8 +147,8 @@ export class VisionEngine {
         existingStream ??
         (await navigator.mediaDevices.getUserMedia({
           video: {
-            width: { ideal: 640 },
-            height: { ideal: 480 },
+            width: { ideal: 320 },
+            height: { ideal: 240 },
             facingMode: 'user',
           },
           audio: false,
@@ -279,8 +280,10 @@ export class VisionEngine {
     }
     this.lastVideoTime = this.video.currentTime;
 
-    // 1. Pixel-field CV (Luminance, Optical Flow, Spatial Entropy)
-    this.ctx.drawImage(this.video, 0, 0, PROC_W, PROC_H);
+    // 1. Pixel-field CV throttled to ~11fps (90ms) — springs smooth everything seamlessly
+    if (nowMs - this.lastPixelProcessMs >= 90) {
+      this.lastPixelProcessMs = nowMs;
+      this.ctx.drawImage(this.video, 0, 0, PROC_W, PROC_H);
     const frame = this.ctx.getImageData(0, 0, PROC_W, PROC_H).data;
     const totalPixels = PROC_W * PROC_H;
     const luma = new Float32Array(totalPixels);
@@ -304,9 +307,9 @@ export class VisionEngine {
     const avgLuma = sumLuma / totalPixels;
     const warmth = Math.max(-1, Math.min(1, ((sumR - sumB) / totalPixels) * 3.5));
 
-    // Smooth indoor luminance & warmth
-    this.reading.indoorLuminance += (avgLuma - this.reading.indoorLuminance) * 0.08;
-    this.reading.roomWarmth += (warmth - this.reading.roomWarmth) * 0.06;
+      // Smooth indoor luminance & warmth (scaled for 11fps pixel-field cadence)
+      this.reading.indoorLuminance += (avgLuma - this.reading.indoorLuminance) * 0.2;
+      this.reading.roomWarmth += (warmth - this.reading.roomWarmth) * 0.16;
 
     if (this.prevLuma) {
       const cellW = PROC_W / GRID_X;
@@ -396,10 +399,11 @@ export class VisionEngine {
       }
     }
 
-    this.prevLuma = luma;
+      this.prevLuma = luma;
+    }
 
-    // 2. Multi-User On-Device Attention & Iris Gaze (throttled ~15fps for crisp 60fps rendering)
-    if (this.landmarker && nowMs - this.lastFaceProcessMs >= 65) {
+    // 2. Multi-User On-Device Attention & Affect (throttled ~6.7fps / 150ms for cool iMac thermals)
+    if (this.landmarker && nowMs - this.lastFaceProcessMs >= 150) {
       this.lastFaceProcessMs = nowMs;
       this.processFaceAttention(nowMs);
     }
