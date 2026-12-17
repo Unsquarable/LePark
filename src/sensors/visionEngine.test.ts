@@ -13,7 +13,7 @@ vi.mock('@mediapipe/tasks-vision', () => ({
   },
 }));
 
-import { VisionEngine } from './visionEngine';
+import { VisionEngine, extractAffectFromBlendshapes } from './visionEngine';
 
 function makeSolidFrame(w: number, h: number, r: number, g: number, b: number): Uint8ClampedArray {
   const data = new Uint8ClampedArray(w * h * 4);
@@ -209,5 +209,32 @@ describe('VisionEngine — On-Device CV & Multi-User Attention Resilience', () =
     videoTime = 0.05;
     expect(() => engine.update(50)).not.toThrow();
     expect(engine.reading.indoorLuminance).toBeGreaterThan(0.45);
+  });
+
+  it('extracts Joy from Duchenne smile blendshapes and Awe from wide-eyed wonder blendshapes', () => {
+    const smile = extractAffectFromBlendshapes([
+      { categoryName: 'mouthSmileLeft', score: 0.8 },
+      { categoryName: 'mouthSmileRight', score: 0.78 },
+      { categoryName: 'cheekSquintLeft', score: 0.55 },
+      { categoryName: 'cheekSquintRight', score: 0.52 },
+    ]);
+    expect(smile.joy).toBeGreaterThan(0.75);
+    expect(smile.awe).toBeLessThan(0.15);
+
+    const awe = extractAffectFromBlendshapes([
+      { categoryName: 'browInnerUp', score: 0.78 },
+      { categoryName: 'eyeWideLeft', score: 0.72 },
+      { categoryName: 'eyeWideRight', score: 0.7 },
+      { categoryName: 'jawOpen', score: 0.55 },
+    ]);
+    expect(awe.awe).toBeGreaterThan(0.7);
+    expect(awe.joy).toBeLessThan(0.1);
+
+    const neutral = extractAffectFromBlendshapes([
+      { categoryName: 'mouthSmileLeft', score: 0.05 },
+      { categoryName: 'browInnerUp', score: 0.04 },
+    ]);
+    expect(neutral.joy).toBe(0);
+    expect(neutral.awe).toBe(0);
   });
 });

@@ -25,6 +25,8 @@ export interface TelemetrySnapshot {
   ambientNoiseFloor: number;
   chimePermitted: boolean;
   faceTrackingReady: boolean;
+  joy?: number;
+  awe?: number;
 }
 
 interface LeParcCanvasProps {
@@ -169,6 +171,9 @@ export const LeParcCanvas: React.FC<LeParcCanvasProps> = ({
           entropy: state.entropy,
           ride: state.ride,
           gazeX: state.gazeX,
+          joy: state.joy,
+          awe: state.awe,
+          viewerCount: state.viewerCount,
         },
         now
       );
@@ -209,6 +214,8 @@ export const LeParcCanvas: React.FC<LeParcCanvasProps> = ({
           ambientNoiseFloor: audio.ambientNoiseFloor,
           chimePermitted: audio.chimePermitted,
           faceTrackingReady: vision.faceTrackingReady,
+          joy: state.joy,
+          awe: state.awe,
         });
       }
     };

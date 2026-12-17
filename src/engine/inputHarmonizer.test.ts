@@ -20,6 +20,8 @@ const BASE_VISION: VisionReading = {
   attention: 0,
   viewerCount: 0,
   proximity: 0.5,
+  joy: 0,
+  awe: 0,
   gazePoints: [],
 };
 const BASE_AUDIO: AudioReading = {
@@ -31,6 +33,10 @@ const BASE_AUDIO: AudioReading = {
   spectralDensity: 0,
   transient: 0,
   clapDetected: false,
+  audioJoy: 0,
+  audioAwe: 0,
+  happyChatter: 0,
+  audioClassifierReady: false,
   chimePermitted: true,
 };
 const BASE_POINTER: PointerInput = {

@@ -48,8 +48,11 @@ export interface PerceptualState {
   turbulence: number;
   transientPulse: number;
 
-  // Axis IV — Spatial Entropy
+  // Axis IV — Spatial Entropy & Affective Resonance
   entropy: number;
+  joy: number;
+  awe: number;
+  groupFactor: number;
 
   // Unified Topological Coordinates (Zero Crossfades!)
   ride: RideMode;
@@ -118,6 +121,9 @@ export class PerceptualEngine {
     transientPulse: 0,
 
     entropy: 0.2,
+    joy: 0,
+    awe: 0,
+    groupFactor: 0,
 
     ride: 'morph-matrix',
     rideWeights: [1, 0, 0],
@@ -189,8 +195,10 @@ export class PerceptualEngine {
     // True signed cybernetic kaleidoscope flow:
     // Viewer FAR (cyberneticFlow > 0) -> positive velocity -> rings flow INWARD (sucks you in)
     // Viewer CLOSE (cyberneticFlow < 0) -> negative velocity -> rings flow OUTWARD (guides you back)
-    // Sweet spot (cyberneticFlow ~ 0) -> serene glacial micro-drift
-    const kaleidoVel = this.state.cyberneticFlow * 0.24 + 0.012;
+    // Sweet spot (cyberneticFlow ~ 0) -> serene glacial micro-drift; Awe deepens gentle inward pull
+    const kaleidoVel =
+      (this.state.cyberneticFlow * 0.24 + 0.012 + h.awe * 0.04) *
+      (1 - h.awe * 0.35);
     this.state.kaleidoPhase += clampedDt * kaleidoVel;
 
     // --- 2. AXIS II: Harmonized Photometric Differential ---
@@ -239,11 +247,18 @@ export class PerceptualEngine {
       windMag * 0.65 + this.state.turbulence * 0.45 + this.state.windAccel * 0.25
     );
 
-    const waveSpeed = 0.5 + this.state.windIntensity * 1.15 + this.state.windAccel * 0.45;
+    // Joy gently enlivens the wave progression; Awe suspends it into breath-held stillness
+    const affectWaveScale = (1 + h.joy * 0.35) * (1 - h.awe * 0.45);
+    const waveSpeed =
+      (0.5 + this.state.windIntensity * 1.15 + this.state.windAccel * 0.45) *
+      affectWaveScale;
     this.state.wavePhase = (this.state.wavePhase + clampedDt * waveSpeed) % 6283.185;
 
-    // --- 4. AXIS IV: Spatial Entropy ---
+    // --- 4. AXIS IV: Spatial Entropy & Affective Resonance ---
     this.state.entropy = h.entropy;
+    this.state.joy = h.joy;
+    this.state.awe = h.awe;
+    this.state.groupFactor = h.groupFactor;
 
     // --- 5. UNIFIED TOPOLOGICAL TRANSITION COORDINATES (ZERO FADES!) ---
     // Serene chapter timing:
@@ -307,8 +322,10 @@ export class PerceptualEngine {
     const shapeSpeed = this.state.tileFracture > 0.5 ? 0.091 : 0.015;
     this.state.shapeMorph = (this.state.shapeMorph + clampedDt * shapeSpeed) % 4.0;
 
-    // Slow, serene 14-color drift
-    const phaseSpeed = 0.08 + this.state.windIntensity * 0.12;
+    // Slow, serene 14-color drift (warmed & lifted gently by Joy)
+    const phaseSpeed =
+      (0.08 + this.state.windIntensity * 0.12 + this.state.joy * 0.1) *
+      (1 - this.state.awe * 0.3);
     this.state.colorPhase = (this.state.colorPhase + clampedDt * phaseSpeed) % 1400;
 
     return this.state;

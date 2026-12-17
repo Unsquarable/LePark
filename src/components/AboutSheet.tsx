@@ -66,10 +66,16 @@ export const AboutSheet: React.FC<AboutSheetProps> = ({
       ? 'Color Louvers'
       : 'Kaleidoscope';
 
+  const moodSuffix =
+    (telemetry.joy ?? 0) > 0.35
+      ? ' · Joy'
+      : (telemetry.awe ?? 0) > 0.35
+      ? ' · Awe'
+      : '';
   const acousticLabel = !micActive
-    ? 'Listening Off'
+    ? `Listening Off${moodSuffix}`
     : telemetry.chimePermitted
-    ? 'Calm Room'
+    ? `Calm Room${moodSuffix}`
     : 'Busy · Chime Muted';
 
   return (

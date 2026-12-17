@@ -78,6 +78,12 @@ export interface HarmonizedInputs {
   turbulence: number;
   transientPulse: number;
   entropy: number;
+  /** Harmonized Joy (smiles + laughter + happy chatting) [0..1] */
+  joy: number;
+  /** Harmonized Awe (wide-eyed wonder + gasp/sigh) [0..1] */
+  awe: number;
+  /** Normalized group presence (0 = solo/empty .. 1 = 4 viewers gathered) */
+  groupFactor: number;
 }
 
 /**
@@ -98,6 +104,9 @@ export class InputHarmonizer {
   private entropyBuf = new RollingBuffer(28, 0.2);
   private lOutBuf = new RollingBuffer(24, 0.72);
   private lInBuf = new RollingBuffer(24, 0.24);
+  private joyBuf = new RollingBuffer(18, 0);
+  private aweBuf = new RollingBuffer(18, 0);
+  private groupBuf = new RollingBuffer(24, 0);
 
   // Stage 2: Smooth arbitration confidences (prevent sudden source handoff snaps)
   private camGazeConfidence = new CriticallyDampedChannel(0, 1.3);
@@ -118,6 +127,9 @@ export class InputHarmonizer {
   private lOutCh = new CriticallyDampedChannel(0.72, 1.0);
   private lInCh = new CriticallyDampedChannel(0.24, 1.0);
   private sunAngleCh = new CriticallyDampedChannel(0.78, 0.85);
+  private joyCh = new CriticallyDampedChannel(0, 1.25);
+  private aweCh = new CriticallyDampedChannel(0, 1.1);
+  private groupCh = new CriticallyDampedChannel(0, 0.9);
 
   private windXCh = new CriticallyDampedChannel(0.15, 0.95);
   private windYCh = new CriticallyDampedChannel(0.04, 0.95);
@@ -251,12 +263,34 @@ export class InputHarmonizer {
       Math.min(0.35, Math.hypot(pointer.vx, pointer.vy) * 0.2)
     );
 
+    const rawGroup = vision.active
+      ? Math.max(0, Math.min(1, (vision.viewerCount - 1) / 3))
+      : 0;
+    const bufferedGroup = this.groupBuf.push(rawGroup);
+
+    const visualJoy = vision.active ? vision.joy ?? 0 : 0;
+    const visualAwe = vision.active ? vision.awe ?? 0 : 0;
+    const acousticJoy = audio.active ? audio.audioJoy ?? 0 : 0;
+    const acousticAwe = audio.active ? audio.audioAwe ?? 0 : 0;
+    const chatterWarmth = audio.active
+      ? (audio.happyChatter ?? 0) * (0.25 + visualJoy * 0.75)
+      : 0;
+
+    const rawJoy = Math.max(
+      0,
+      Math.min(1, Math.max(visualJoy, acousticJoy) + chatterWarmth * 0.35)
+    );
+    const rawAwe = Math.max(0, Math.min(1, Math.max(visualAwe, acousticAwe)));
+    const bufferedJoy = this.joyBuf.push(rawJoy);
+    const bufferedAwe = this.aweBuf.push(rawAwe);
+
     const rawEntropy = Math.max(
       0.1,
       Math.min(
         1,
         (vision.active ? vision.spatialEntropy : 0.2) * 0.75 +
           (audio.active ? audio.spectralDensity * 0.45 : 0) +
+          bufferedGroup * 0.28 +
           Math.min(0.35, Math.hypot(pointer.vx, pointer.vy) * 0.35)
       )
     );
@@ -283,6 +317,9 @@ export class InputHarmonizer {
       turbulence: Math.max(0, Math.min(1, this.turbCh.step(bufferedTurb, clampedDt))),
       transientPulse: Math.max(0, Math.min(1, this.transientCh.step(rawTransient, clampedDt))),
       entropy: Math.max(0.08, Math.min(1, this.entropyCh.step(bufferedEntropy, clampedDt))),
+      joy: Math.max(0, Math.min(1, this.joyCh.step(bufferedJoy, clampedDt))),
+      awe: Math.max(0, Math.min(1, this.aweCh.step(bufferedAwe, clampedDt))),
+      groupFactor: Math.max(0, Math.min(1, this.groupCh.step(bufferedGroup, clampedDt))),
     };
   }
 }

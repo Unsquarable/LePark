@@ -29,6 +29,8 @@ function makeVision(overrides: Partial<VisionReading> = {}): VisionReading {
     attention: 0,
     viewerCount: 0,
     proximity: 0.5,
+    joy: 0,
+    awe: 0,
     gazePoints: [],
     ...overrides,
   };
@@ -44,6 +46,10 @@ function makeAudio(overrides: Partial<AudioReading> = {}): AudioReading {
     spectralDensity: 0,
     transient: 0,
     clapDetected: false,
+    audioJoy: 0,
+    audioAwe: 0,
+    happyChatter: 0,
+    audioClassifierReady: false,
     chimePermitted: true,
     ...overrides,
   };

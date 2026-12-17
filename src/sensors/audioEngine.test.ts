@@ -1,5 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { AudioEngine } from './audioEngine';
+import { AudioEngine, classifyAudioCategories } from './audioEngine';
+
+vi.mock('@mediapipe/tasks-audio', () => ({
+  FilesetResolver: {
+    forAudioTasks: vi.fn().mockRejectedValue(new Error('offline in unit test')),
+  },
+  AudioClassifier: {
+    createFromOptions: vi.fn(),
+  },
+}));
 
 function createMockWebAudio(bins: number[], timeSamples?: { rms: number }) {
   const createdOscillators: Array<{
@@ -108,6 +117,9 @@ function makeSoundscapeState(overrides: Partial<Parameters<AudioEngine['updateSo
     entropy: 0.3,
     ride: 'kaleidoscope',
     gazeX: 0.5,
+    joy: 0,
+    awe: 0,
+    viewerCount: 1,
     ...overrides,
   };
 }
@@ -332,5 +344,22 @@ describe('AudioEngine — Calibrated Politeness, Clap Reply & Harmonised Soundsc
     expect(createdOscillators[0].stop).toHaveBeenCalled();
     expect(createdOscillators[1].stop).toHaveBeenCalled();
     expect(createdOscillators[2].stop).toHaveBeenCalled();
+  });
+
+  it('classifies YAMNet audio categories into Joy (laughter), Awe (gasp), Social Chatter, and Clapping', () => {
+    const laugh = classifyAudioCategories([
+      { categoryName: 'Laughter', score: 0.62 },
+      { categoryName: 'Chatter', score: 0.44 },
+    ]);
+    expect(laugh.audioJoy).toBeGreaterThan(0.8);
+    expect(laugh.happyChatter).toBeCloseTo(0.44, 2);
+    expect(laugh.audioAwe).toBe(0);
+
+    const gasp = classifyAudioCategories([
+      { categoryName: 'Gasp', score: 0.55 },
+      { categoryName: 'Clapping', score: 0.7 },
+    ]);
+    expect(gasp.audioAwe).toBeGreaterThan(0.8);
+    expect(gasp.applauseClap).toBeCloseTo(0.7, 2);
   });
 });

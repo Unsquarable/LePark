@@ -1,3 +1,5 @@
+import { AudioClassifier, FilesetResolver } from '@mediapipe/tasks-audio';
+
 export interface AudioReading {
   active: boolean;
   /** Low-frequency hum / bass -> macro wind swells [0..1] */
@@ -14,8 +16,73 @@ export interface AudioReading {
   transient: number;
   /** True on frames when a crisp clap or finger snap is detected */
   clapDetected: boolean;
+  /** Acoustic joy from local YAMNet (laughter, giggle, cheering, singing) [0..1] */
+  audioJoy: number;
+  /** Acoustic awe from local YAMNet (gasp, sigh) [0..1] */
+  audioAwe: number;
+  /** Social chatter / conversation warmth from local YAMNet [0..1] */
+  happyChatter: number;
+  /** Whether local MediaPipe YAMNet AudioClassifier is ready */
+  audioClassifierReady: boolean;
   /** Whether the adaptive soundscape & chimes are currently permitted (true only when room is calm) */
   chimePermitted: boolean;
+}
+
+export interface AudioCategoryScore {
+  categoryName: string;
+  score: number;
+}
+
+const JOY_LABELS = new Set([
+  'Laughter',
+  'Baby laughter',
+  'Giggle',
+  'Snicker',
+  'Belly laugh',
+  'Chuckle, chortle',
+  'Cheering',
+  'Singing',
+  'Whistling',
+  'Humming',
+]);
+
+const AWE_LABELS = new Set(['Gasp', 'Sigh']);
+const CHATTER_LABELS = new Set(['Chatter', 'Conversation', 'Speech']);
+const CLAP_LABELS = new Set(['Clapping', 'Applause', 'Hands']);
+
+/**
+ * Pure helper mapping MediaPipe YAMNet AudioSet categories to Joy, Awe, Social Chatter, and Clap.
+ * Never transcribes speech — classifies high-level acoustic events only.
+ */
+export function classifyAudioCategories(categories: AudioCategoryScore[]): {
+  audioJoy: number;
+  audioAwe: number;
+  happyChatter: number;
+  applauseClap: number;
+} {
+  let audioJoy = 0;
+  let audioAwe = 0;
+  let happyChatter = 0;
+  let applauseClap = 0;
+
+  for (const c of categories) {
+    if (JOY_LABELS.has(c.categoryName)) {
+      audioJoy = Math.max(audioJoy, c.score);
+    } else if (AWE_LABELS.has(c.categoryName)) {
+      audioAwe = Math.max(audioAwe, c.score);
+    } else if (CHATTER_LABELS.has(c.categoryName)) {
+      happyChatter = Math.max(happyChatter, c.score);
+    } else if (CLAP_LABELS.has(c.categoryName)) {
+      applauseClap = Math.max(applauseClap, c.score);
+    }
+  }
+
+  return {
+    audioJoy: Math.max(0, Math.min(1, audioJoy * 1.6)),
+    audioAwe: Math.max(0, Math.min(1, audioAwe * 1.8)),
+    happyChatter: Math.max(0, Math.min(1, happyChatter)),
+    applauseClap: Math.max(0, Math.min(1, applauseClap)),
+  };
 }
 
 export interface SoundscapeState {
@@ -33,6 +100,9 @@ export interface SoundscapeState {
   entropy: number;
   ride: string;
   gazeX: number;
+  joy: number;
+  awe: number;
+  viewerCount: number;
 }
 
 // 14-note Lydian pentatonic glass/acrylic scale — one pitch per Julio Le Parc color
@@ -81,16 +151,27 @@ export class AudioEngine {
   private prevEnergy = 0;
   private prevRms = 0;
 
-  // Adaptive calm soundscape, clap response & transition cues
+  // Adaptive calm soundscape, clap response, affective YAMNet & transition cues
   public chimeEnabled = false;
   private paused = false;
   private lastChimeMs = 0;
   private lastSoundEmitMs = 0;
   private lastClapMs = 0;
+  private lastJoySparkleMs = 0;
   private nextAutoChimeMs = 0;
   private prevRide = '';
   private prevShapeIndex = -1;
   private prevPolarHalfCrossed = false;
+
+  // Local on-device YAMNet AudioClassifier (100% browser WASM, zero cloud)
+  private classifier: AudioClassifier | null = null;
+  private classifierLoading = false;
+  private pcmRing: Float32Array | null = null;
+  private pcmWritePos = 0;
+  private lastClassifyMs = 0;
+  private rawAudioJoy = 0;
+  private rawAudioAwe = 0;
+  private rawHappyChatter = 0;
 
   // Continuous ambient harmonic bed + politeness bus + compressor
   private politenessBus: GainNode | null = null;
@@ -112,6 +193,10 @@ export class AudioEngine {
     spectralDensity: 0,
     transient: 0,
     clapDetected: false,
+    audioJoy: 0,
+    audioAwe: 0,
+    happyChatter: 0,
+    audioClassifierReady: false,
     chimePermitted: true,
   };
 
@@ -170,11 +255,39 @@ export class AudioEngine {
 
       this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
       this.timeData = new Float32Array(this.analyser.fftSize);
+      const sampleRate = ctx.sampleRate || 48000;
+      this.pcmRing = new Float32Array(Math.max(16000, Math.round(sampleRate)));
+      this.pcmWritePos = 0;
       this.reading.active = true;
+      void this.initAudioClassifier();
       return true;
     } catch {
       this.stopMic();
       return false;
+    }
+  }
+
+  private async initAudioClassifier(): Promise<void> {
+    if (this.classifier || this.classifierLoading) return;
+    this.classifierLoading = true;
+    try {
+      const audio = await FilesetResolver.forAudioTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@0.10.14/wasm'
+      );
+      this.classifier = await AudioClassifier.createFromOptions(audio, {
+        baseOptions: {
+          modelAssetPath:
+            'https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite',
+        },
+        maxResults: 6,
+        scoreThreshold: 0.14,
+      });
+      this.reading.audioClassifierReady = true;
+    } catch {
+      // Graceful fallback: RMS clap detection & FFT continue uninterrupted
+      this.reading.audioClassifierReady = false;
+    } finally {
+      this.classifierLoading = false;
     }
   }
 
@@ -187,7 +300,14 @@ export class AudioEngine {
     this.reading.spectralDensity = 0;
     this.reading.transient = 0;
     this.reading.clapDetected = false;
+    this.reading.audioJoy = 0;
+    this.reading.audioAwe = 0;
+    this.reading.happyChatter = 0;
     this.reading.chimePermitted = true;
+    this.rawAudioJoy = 0;
+    this.rawAudioAwe = 0;
+    this.rawHappyChatter = 0;
+    this.pcmRing = null;
 
     if (this.stream) {
       for (const track of this.stream.getTracks()) {
@@ -332,7 +452,45 @@ export class AudioEngine {
         instantRms = rms;
         hasTimeDomain = true;
       }
+
+      // Feed mono PCM ring buffer for local YAMNet affective classification (~2 Hz)
+      if (this.pcmRing && this.classifier && this.ctx) {
+        const ring = this.pcmRing;
+        const rLen = ring.length;
+        for (let i = 0; i < this.timeData.length; i++) {
+          ring[this.pcmWritePos] = this.timeData[i];
+          this.pcmWritePos = (this.pcmWritePos + 1) % rLen;
+        }
+        if (nowMs - this.lastClassifyMs >= 520) {
+          this.lastClassifyMs = nowMs;
+          try {
+            const results = this.classifier.classify(ring, this.ctx.sampleRate || 48000);
+            const cats = results?.[0]?.classifications?.[0]?.categories;
+            if (cats && cats.length > 0) {
+              const affective = classifyAudioCategories(cats);
+              this.rawAudioJoy = affective.audioJoy;
+              this.rawAudioAwe = affective.audioAwe;
+              this.rawHappyChatter = affective.happyChatter;
+              if (
+                affective.applauseClap > 0.35 &&
+                nowMs - this.lastSoundEmitMs >= SELF_ECHO_LOCKOUT_MS &&
+                nowMs - this.lastClapMs >= CLAP_COOLDOWN_MS
+              ) {
+                this.reading.clapDetected = true;
+                this.lastClapMs = nowMs;
+              }
+            }
+          } catch {
+            // Ignore single-frame classification hiccup
+          }
+        }
+      }
     }
+
+    this.reading.audioJoy += (this.rawAudioJoy - this.reading.audioJoy) * 0.14;
+    this.reading.audioAwe += (this.rawAudioAwe - this.reading.audioAwe) * 0.14;
+    this.reading.happyChatter +=
+      (this.rawHappyChatter - this.reading.happyChatter) * 0.1;
 
     const deltaFft = Math.max(0, overallFft - this.prevEnergy);
     this.prevEnergy = this.prevEnergy * 0.72 + overallFft * 0.28;
@@ -576,16 +734,18 @@ export class AudioEngine {
     smoothFreq(this.droneOscFifth, fifthHz, 1.8);
     smoothFreq(this.droneOscAir, airHz, 1.4);
 
-    // Filter breathes with wind wave, Ondes undulation, and cybernetic depth
+    // Filter breathes with wind wave, Ondes undulation, cybernetic depth, and Joy/Awe affect
     const waveBreath = 0.5 + 0.5 * Math.sin(state.wavePhase * 0.45);
     const depthWarmth = -state.cyberneticFlow * 90; // far (pulling in) -> deeper/warmer; close -> brighter
+    const affectFilter = state.joy * 210 - state.awe * 120;
     const cutoff = Math.max(
       200,
       280 +
         waveBreath * (160 + state.louverStretch * 140) +
         state.windIntensity * 180 +
         state.polarBend * 140 +
-        depthWarmth
+        depthWarmth +
+        affectFilter
     );
 
     if (this.droneFilter) {
@@ -623,6 +783,12 @@ export class AudioEngine {
     // 3. Clap-to-Chime Call & Response (~70ms natural gallery reply!)
     if (this.reading.clapDetected) {
       this.playClapReply(state.colorPhase, nowMs);
+    }
+
+    // 3b. Joy / Laughter Sparkle: playful rising 3-note Lydian shimmer (throttled cleanly)
+    if (state.joy > 0.52 && nowMs - this.lastJoySparkleMs > 5500) {
+      this.lastJoySparkleMs = nowMs;
+      this.playTransitionMotif(state.colorPhase + 2, [0, 2, 4], 0.14, 0.11, nowMs);
     }
 
     // 4. Topological Transition Sound Cues (Zero-Crossfade Acoustic Mutation)
@@ -675,11 +841,12 @@ export class AudioEngine {
 
       const noteDegree =
         state.colorPhase + Math.sin(state.wavePhase * 0.7) * 3.0;
+      // Group presence (2-4 viewers) enriches solo chimes into warm 2-note harmonic intervals!
       this.triggerCalmChime(
         noteDegree,
-        0.45 + state.windIntensity * 0.3 + state.attention * 0.2,
+        0.45 + state.windIntensity * 0.3 + state.attention * 0.2 + state.joy * 0.18,
         nowMs,
-        false
+        state.viewerCount >= 2
       );
     }
   }

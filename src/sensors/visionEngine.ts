@@ -32,8 +32,51 @@ export interface VisionReading {
   viewerCount: number;
   /** Apparent viewer proximity [0 = far away .. 0.5 = neutral .. 1 = close up] */
   proximity: number;
+  /** Detected collective visual joy / genuine smile across faces [0..1] */
+  joy: number;
+  /** Detected collective visual awe / wide-eyed wonder across faces [0..1] */
+  awe: number;
   /** Active gaze focal points (up to 4 viewers) */
   gazePoints: GazePoint[];
+}
+
+export interface BlendshapeCategory {
+  categoryName: string;
+  score: number;
+}
+
+/**
+ * Pure helper mapping MediaPipe ARKit face blendshapes to normalized Joy & Awe [0..1].
+ * - Joy: Duchenne smile (mouthSmileLeft/Right + cheekSquintLeft/Right)
+ * - Awe: Wide-eyed wonder (browInnerUp + eyeWideLeft/Right + jawOpen)
+ */
+export function extractAffectFromBlendshapes(
+  categories: BlendshapeCategory[]
+): { joy: number; awe: number } {
+  const map: Record<string, number> = {};
+  for (const c of categories) {
+    map[c.categoryName] = c.score;
+  }
+
+  const smile =
+    ((map.mouthSmileLeft ?? 0) + (map.mouthSmileRight ?? 0)) * 0.5;
+  const cheek =
+    ((map.cheekSquintLeft ?? 0) + (map.cheekSquintRight ?? 0)) * 0.5;
+  // Genuine smile combines lip corners with gentle cheek lift
+  const rawJoy = smile * 0.78 + cheek * 0.42;
+  const joy = Math.max(0, Math.min(1, (rawJoy - 0.14) / 0.58));
+
+  const browUp =
+    (map.browInnerUp ?? 0) * 0.6 +
+    ((map.browOuterUpLeft ?? 0) + (map.browOuterUpRight ?? 0)) * 0.2;
+  const eyeWide =
+    ((map.eyeWideLeft ?? 0) + (map.eyeWideRight ?? 0)) * 0.5;
+  const jawOpen = map.jawOpen ?? 0;
+  // Suppress awe slightly when laughing widely with mouth open
+  const rawAwe = (browUp * 0.48 + eyeWide * 0.42 + jawOpen * 0.32) * (1 - joy * 0.45);
+  const awe = Math.max(0, Math.min(1, (rawAwe - 0.14) / 0.52));
+
+  return { joy, awe };
 }
 
 const PROC_W = 96;
@@ -54,9 +97,11 @@ export class VisionEngine {
   private paused = false;
   private resumeOnFocus = false;
 
-  // Smoothed face/attention state
+  // Smoothed face/attention/affect state
   private rawAttention = 0;
   private rawProximity = 0.5;
+  private rawJoy = 0;
+  private rawAwe = 0;
   private gazePoints: GazePoint[] = [];
   private viewerCount = 0;
 
@@ -74,6 +119,8 @@ export class VisionEngine {
     attention: 0,
     viewerCount: 0,
     proximity: 0.5,
+    joy: 0,
+    awe: 0,
     gazePoints: [],
   };
 
@@ -143,7 +190,7 @@ export class VisionEngine {
         minFaceDetectionConfidence: 0.45,
         minFacePresenceConfidence: 0.45,
         minTrackingConfidence: 0.45,
-        outputFaceBlendshapes: false,
+        outputFaceBlendshapes: true,
         outputFacialTransformationMatrixes: false,
       });
       this.reading.faceTrackingReady = true;
@@ -191,12 +238,16 @@ export class VisionEngine {
     this.reading.attention = 0;
     this.reading.viewerCount = 0;
     this.reading.proximity = 0.5;
+    this.reading.joy = 0;
+    this.reading.awe = 0;
     this.reading.gazePoints = [];
     this.reading.flowX = 0;
     this.reading.flowY = 0;
     this.reading.motionEnergy = 0;
     this.rawAttention = 0;
     this.rawProximity = 0.5;
+    this.rawJoy = 0;
+    this.rawAwe = 0;
     this.gazePoints = [];
     this.viewerCount = 0;
 
@@ -355,6 +406,8 @@ export class VisionEngine {
 
     this.reading.attention += (this.rawAttention - this.reading.attention) * 0.12;
     this.reading.proximity += (this.rawProximity - this.reading.proximity) * 0.1;
+    this.reading.joy += (this.rawJoy - this.reading.joy) * 0.14;
+    this.reading.awe += (this.rawAwe - this.reading.awe) * 0.12;
     this.reading.viewerCount = this.viewerCount;
     this.reading.gazePoints = this.gazePoints;
 
@@ -371,9 +424,25 @@ export class VisionEngine {
       if (faces.length === 0) {
         this.rawAttention = 0;
         this.rawProximity = 0.5;
+        this.rawJoy = 0;
+        this.rawAwe = 0;
         this.gazePoints = [];
         return;
       }
+
+      // Extract collective Joy & Awe across all detected faces (0 extra bytes — built into FaceLandmarker!)
+      const blendshapes = result.faceBlendshapes || [];
+      let peakJoy = 0;
+      let peakAwe = 0;
+      for (const bs of blendshapes) {
+        if (bs.categories && bs.categories.length > 0) {
+          const { joy, awe } = extractAffectFromBlendshapes(bs.categories);
+          if (joy > peakJoy) peakJoy = joy;
+          if (awe > peakAwe) peakAwe = awe;
+        }
+      }
+      this.rawJoy = peakJoy;
+      this.rawAwe = peakAwe;
 
       const nextGazes: GazePoint[] = [];
       let maxAttention = 0;
