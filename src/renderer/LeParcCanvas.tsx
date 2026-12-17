@@ -135,7 +135,7 @@ export const LeParcCanvas: React.FC<LeParcCanvasProps> = ({
       lastTime = now;
 
       const vision = visionRef.current.update(now);
-      const audio = audioRef.current.update();
+      const audio = audioRef.current.update(now);
       const pointer = pointerRef.current;
 
       const state: PerceptualState = perceptualRef.current.update(
@@ -151,8 +151,8 @@ export const LeParcCanvas: React.FC<LeParcCanvasProps> = ({
       pointer.vx *= Math.pow(0.02, dt);
       pointer.vy *= Math.pow(0.02, dt);
 
-      // Continuous calm-only ambient soundscape + autonomous suspended-mobile chimes:
-      // Respects Adaptive Acoustic Politeness (auto-mutes smoothly whenever the room is noisy)
+      // Continuous calm-only ambient soundscape, view-adaptive timbre,
+      // transition cues, figure droplets & clap-to-chime call-and-response
       audioRef.current.updateSoundscape(
         {
           colorPhase: state.colorPhase,
@@ -161,8 +161,11 @@ export const LeParcCanvas: React.FC<LeParcCanvasProps> = ({
           turbulence: state.turbulence,
           attention: state.attention,
           proximityZoom: state.proximityZoom,
+          cyberneticFlow: state.cyberneticFlow,
           polarBend: state.polarBend,
           louverStretch: state.louverStretch,
+          tileFracture: state.tileFracture,
+          shapeMorph: state.shapeMorph,
           entropy: state.entropy,
           ride: state.ride,
           gazeX: state.gazeX,

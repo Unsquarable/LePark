@@ -43,6 +43,7 @@ function makeAudio(overrides: Partial<AudioReading> = {}): AudioReading {
     ambientNoiseFloor: 0,
     spectralDensity: 0,
     transient: 0,
+    clapDetected: false,
     chimePermitted: true,
     ...overrides,
   };

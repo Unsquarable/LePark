@@ -6,12 +6,14 @@ export interface AudioReading {
   midEnergy: number;
   /** High-frequency shimmer -> specular sparkle [0..1] */
   highEnergy: number;
-  /** Smoothed ambient room noise floor [0..1] */
+  /** Smoothed sustained ambient room noise floor (true RMS [0..1]) */
   ambientNoiseFloor: number;
   /** Spectral density / acoustic busyness -> contributes to Spatial Entropy [0..1] */
   spectralDensity: number;
   /** Sharp acoustic transient onset [0..1] */
   transient: number;
+  /** True on frames when a crisp clap or finger snap is detected */
+  clapDetected: boolean;
   /** Whether the adaptive soundscape & chimes are currently permitted (true only when room is calm) */
   chimePermitted: boolean;
 }
@@ -23,8 +25,11 @@ export interface SoundscapeState {
   turbulence: number;
   attention: number;
   proximityZoom: number;
+  cyberneticFlow: number;
   polarBend: number;
   louverStretch: number;
+  tileFracture: number;
+  shapeMorph: number;
   entropy: number;
   ride: string;
   gazeX: number;
@@ -56,21 +61,38 @@ const DRONE_ROOTS_HZ = [
   196.0,  // G3
 ];
 
+// Calibrated true-RMS hysteresis thresholds for Adaptive Acoustic Politeness:
+// - Silent/calm room on laptop mic: ~0.004 - 0.025 RMS
+// - Sustained conversation / busy room: > 0.065 RMS
+const BUSY_RMS_ENTER = 0.065;
+const CALM_RMS_EXIT = 0.045;
+// Clap impulse detection thresholds & self-echo lockout
+const CLAP_MIN_RMS = 0.075;
+const CLAP_SPIKE_RATIO = 2.8;
+const CLAP_COOLDOWN_MS = 650;
+const SELF_ECHO_LOCKOUT_MS = 550;
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private stream: MediaStream | null = null;
   private freqData: Uint8Array<ArrayBuffer> | null = null;
+  private timeData: Float32Array<ArrayBuffer> | null = null;
   private prevEnergy = 0;
+  private prevRms = 0;
 
-  // Adaptive calm soundscape & chime state
+  // Adaptive calm soundscape, clap response & transition cues
   public chimeEnabled = false;
   private paused = false;
   private lastChimeMs = 0;
+  private lastSoundEmitMs = 0;
+  private lastClapMs = 0;
   private nextAutoChimeMs = 0;
   private prevRide = '';
+  private prevShapeIndex = -1;
+  private prevPolarHalfCrossed = false;
 
-  // Continuous ambient harmonic bed + politeness bus
+  // Continuous ambient harmonic bed + politeness bus + compressor
   private politenessBus: GainNode | null = null;
   private echoInput: GainNode | null = null;
   private droneGain: GainNode | null = null;
@@ -78,6 +100,7 @@ export class AudioEngine {
   private droneOscRoot: OscillatorNode | null = null;
   private droneOscFifth: OscillatorNode | null = null;
   private droneOscAir: OscillatorNode | null = null;
+  private droneAirGain: GainNode | null = null;
   private droneStarted = false;
 
   public reading: AudioReading = {
@@ -88,6 +111,7 @@ export class AudioEngine {
     ambientNoiseFloor: 0,
     spectralDensity: 0,
     transient: 0,
+    clapDetected: false,
     chimePermitted: true,
   };
 
@@ -138,10 +162,11 @@ export class AudioEngine {
       const source = ctx.createMediaStreamSource(this.stream);
       this.analyser = ctx.createAnalyser();
       this.analyser.fftSize = 512;
-      this.analyser.smoothingTimeConstant = 0.78;
+      this.analyser.smoothingTimeConstant = 0.72;
       source.connect(this.analyser);
 
       this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+      this.timeData = new Float32Array(this.analyser.fftSize);
       this.reading.active = true;
       return true;
     } catch {
@@ -158,6 +183,7 @@ export class AudioEngine {
     this.reading.ambientNoiseFloor = 0;
     this.reading.spectralDensity = 0;
     this.reading.transient = 0;
+    this.reading.clapDetected = false;
     this.reading.chimePermitted = true;
 
     if (this.stream) {
@@ -168,6 +194,7 @@ export class AudioEngine {
     }
     this.analyser = null;
     this.freqData = null;
+    this.timeData = null;
   }
 
   public dispose(): void {
@@ -187,6 +214,7 @@ export class AudioEngine {
     this.droneOscRoot = null;
     this.droneOscFifth = null;
     this.droneOscAir = null;
+    this.droneAirGain = null;
     this.droneGain = null;
     this.droneFilter = null;
     this.politenessBus = null;
@@ -252,7 +280,9 @@ export class AudioEngine {
     }
   }
 
-  public update(): AudioReading {
+  public update(nowMs: number = performance.now()): AudioReading {
+    this.reading.clapDetected = false;
+
     if (this.paused || !this.reading.active || !this.analyser || !this.freqData) {
       this.reading.transient *= 0.88;
       this.reading.chimePermitted = true;
@@ -279,18 +309,41 @@ export class AudioEngine {
     const lowNorm = Math.min(1, (low / 13) * 1.35);
     const midNorm = Math.min(1, (mid / 61) * 1.55);
     const highNorm = Math.min(1, (high / (len - 75)) * 1.9);
-    const overall = lowNorm * 0.35 + midNorm * 0.45 + highNorm * 0.2;
+    const overallFft = lowNorm * 0.35 + midNorm * 0.45 + highNorm * 0.2;
 
-    const delta = Math.max(0, overall - this.prevEnergy);
-    this.prevEnergy = this.prevEnergy * 0.72 + overall * 0.28;
-    const rawTransient = delta > 0.055 ? Math.min(1, delta * 5.2) : 0;
+    // True time-domain RMS (calibrated dBFS loudness) so quiet laptop mics never falsely mute!
+    let instantRms = overallFft * 0.12;
+    let hasTimeDomain = false;
+    if (
+      this.timeData &&
+      typeof this.analyser.getFloatTimeDomainData === 'function'
+    ) {
+      this.analyser.getFloatTimeDomainData(this.timeData);
+      let sumSq = 0;
+      for (let i = 0; i < this.timeData.length; i++) {
+        const s = this.timeData[i];
+        sumSq += s * s;
+      }
+      const rms = Math.sqrt(sumSq / this.timeData.length);
+      if (Number.isFinite(rms)) {
+        instantRms = rms;
+        hasTimeDomain = true;
+      }
+    }
+
+    const deltaFft = Math.max(0, overallFft - this.prevEnergy);
+    this.prevEnergy = this.prevEnergy * 0.72 + overallFft * 0.28;
+    const deltaRms = Math.max(0, instantRms - this.prevRms);
+    this.prevRms = this.prevRms * 0.72 + instantRms * 0.28;
+
+    const rawTransient =
+      deltaFft > 0.055 || deltaRms > 0.035
+        ? Math.min(1, Math.max(deltaFft * 5.2, deltaRms * 9.0))
+        : 0;
 
     this.reading.lowEnergy += (lowNorm - this.reading.lowEnergy) * 0.2;
     this.reading.midEnergy += (midNorm - this.reading.midEnergy) * 0.22;
     this.reading.highEnergy += (highNorm - this.reading.highEnergy) * 0.25;
-    // Slow-moving ambient noise floor (over ~2-3 seconds)
-    this.reading.ambientNoiseFloor +=
-      (overall - this.reading.ambientNoiseFloor) * 0.03;
     this.reading.spectralDensity +=
       (Math.min(1, activeBins / (len * 0.45)) - this.reading.spectralDensity) *
       0.1;
@@ -299,17 +352,52 @@ export class AudioEngine {
       this.reading.transient * 0.86
     );
 
-    // Adaptive acoustic politeness:
-    // If the room is noisy, NEVER add to the noise.
-    // Only allow the calm soundscape & chimes when the room is quiet.
-    this.reading.chimePermitted = this.reading.ambientNoiseFloor < 0.13;
+    // Clap / finger-snap impulse detection:
+    // Crisp rise above sustained room floor + mid/high brightness (rejects low bass/desk thumps),
+    // with a 550ms self-echo lockout so our own chimes never re-trigger themselves.
+    const floorRef = Math.max(0.015, this.reading.ambientNoiseFloor);
+    const inEchoLockout = nowMs - this.lastSoundEmitMs < SELF_ECHO_LOCKOUT_MS;
+    const inClapCooldown = nowMs - this.lastClapMs < CLAP_COOLDOWN_MS;
+    const brightPercussive = midNorm + highNorm > lowNorm * 0.75;
+    const isSharpSpike = hasTimeDomain
+      ? instantRms > CLAP_MIN_RMS &&
+        instantRms > floorRef * CLAP_SPIKE_RATIO &&
+        deltaRms > 0.032
+      : deltaFft > 0.18 && midNorm + highNorm > 0.35;
+
+    if (!inEchoLockout && !inClapCooldown && brightPercussive && isSharpSpike) {
+      this.reading.clapDetected = true;
+      this.lastClapMs = nowMs;
+      this.reading.transient = Math.max(this.reading.transient, 0.9);
+    }
+
+    // Sustained room noise floor:
+    // Cap brief clap impulses from inflating the sustained noise floor so a clap
+    // is treated as an invitation, never as sustained background chatter!
+    const sustainedSample = this.reading.clapDetected
+      ? this.reading.ambientNoiseFloor
+      : hasTimeDomain
+      ? Math.min(instantRms, this.reading.ambientNoiseFloor + 0.04)
+      : overallFft * 0.14;
+    this.reading.ambientNoiseFloor +=
+      (sustainedSample - this.reading.ambientNoiseFloor) * 0.025;
+
+    // Adaptive Acoustic Politeness with hysteresis:
+    // Quiet room stays calm & audible; genuine sustained noise smoothly mutes all sound.
+    if (this.reading.chimePermitted) {
+      if (this.reading.ambientNoiseFloor > BUSY_RMS_ENTER) {
+        this.reading.chimePermitted = false;
+      }
+    } else if (this.reading.ambientNoiseFloor < CALM_RMS_EXIT) {
+      this.reading.chimePermitted = true;
+    }
 
     return this.reading;
   }
 
   /**
-   * Lazily constructs the politeness master bus, spatial shimmer delay, and
-   * continuous harmonic gallery resonance pad.
+   * Lazily constructs the politeness master bus, soft limiter, spatial gallery delay,
+   * and continuous view-adaptive harmonic resonance pad.
    */
   private ensureSoundscapeGraph(): boolean {
     const ctx = this.ensureContext();
@@ -318,26 +406,39 @@ export class AudioEngine {
 
     const now = ctx.currentTime;
 
-    // Master politeness bus — fades smoothly to silence whenever the room gets noisy
+    // Soft limiter / compressor prevents clipping when chimes + echo overlap
+    let outputNode: AudioNode = ctx.destination;
+    if (typeof ctx.createDynamicsCompressor === 'function') {
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.setValueAtTime(-16, now);
+      comp.knee.setValueAtTime(18, now);
+      comp.ratio.setValueAtTime(4, now);
+      comp.attack.setValueAtTime(0.01, now);
+      comp.release.setValueAtTime(0.25, now);
+      comp.connect(ctx.destination);
+      outputNode = comp;
+    }
+
+    // Master politeness bus — fades smoothly to silence whenever the room gets genuinely noisy
     const bus = ctx.createGain();
     bus.gain.setValueAtTime(0.0001, now);
-    bus.connect(ctx.destination);
+    bus.connect(outputNode);
     this.politenessBus = bus;
 
-    // Optional spatial gallery echo (soft lowpass feedback delay for depth & warmth)
+    // Warm gallery feedback delay for luminous spatial depth
     if (typeof ctx.createDelay === 'function') {
       const echoIn = ctx.createGain();
-      echoIn.gain.setValueAtTime(0.32, now);
+      echoIn.gain.setValueAtTime(0.36, now);
 
       const delayA = ctx.createDelay(1.0);
       delayA.delayTime.setValueAtTime(0.41, now);
 
       const delayFilter = ctx.createBiquadFilter();
       delayFilter.type = 'lowpass';
-      delayFilter.frequency.setValueAtTime(1650, now);
+      delayFilter.frequency.setValueAtTime(1750, now);
 
       const feedback = ctx.createGain();
-      feedback.gain.setValueAtTime(0.36, now);
+      feedback.gain.setValueAtTime(0.38, now);
 
       echoIn.connect(delayA);
       delayA.connect(delayFilter);
@@ -348,10 +449,10 @@ export class AudioEngine {
       this.echoInput = echoIn;
     }
 
-    // Continuous harmonic drone (3 pure warm oscillators)
+    // Continuous view-adaptive harmonic bed (3 warm pure oscillators)
     const droneFilter = ctx.createBiquadFilter();
     droneFilter.type = 'lowpass';
-    droneFilter.frequency.setValueAtTime(340, now);
+    droneFilter.frequency.setValueAtTime(360, now);
 
     const droneGain = ctx.createGain();
     droneGain.gain.setValueAtTime(0.0001, now);
@@ -362,11 +463,11 @@ export class AudioEngine {
 
     const oscFifth = ctx.createOscillator();
     oscFifth.type = 'sine';
-    oscFifth.frequency.setValueAtTime(196.35, now); // +0.35 Hz organic acoustic shimmer
+    oscFifth.frequency.setValueAtTime(196.35, now); // +0.35 Hz gentle organic shimmer
 
     const oscAir = ctx.createOscillator();
     oscAir.type = 'triangle';
-    oscAir.frequency.setValueAtTime(293.66, now);
+    oscAir.frequency.setValueAtTime(261.63, now);
 
     const airGain = ctx.createGain();
     airGain.gain.setValueAtTime(0.28, now);
@@ -388,17 +489,30 @@ export class AudioEngine {
     this.droneOscRoot = oscRoot;
     this.droneOscFifth = oscFifth;
     this.droneOscAir = oscAir;
+    this.droneAirGain = airGain;
     this.droneStarted = true;
     return true;
   }
 
   /**
-   * Drives the continuous living ambient soundscape and autonomous kinetic chime cadence.
-   * Respects Adaptive Acoustic Politeness: silently fades to 0 when the room is noisy.
+   * Computes smooth calmness factor [0..1] from calibrated true-RMS room floor.
+   * Quiet rooms (< 0.025 RMS) sit at a full 1.0 so sound is comfortably audible.
+   */
+  private getCalmness(): number {
+    if (!this.reading.chimePermitted) return 0;
+    const floor = this.reading.ambientNoiseFloor;
+    if (floor <= 0.025) return 1;
+    return Math.max(0, Math.min(1, 1 - (floor - 0.025) / (BUSY_RMS_ENTER - 0.025)));
+  }
+
+  /**
+   * Drives the continuous living ambient soundscape, view-adaptive timbre,
+   * transition cues, figure-morph droplets, clap replies, and autonomous cadence.
    */
   public updateSoundscape(state: SoundscapeState, nowMs: number): void {
     if (this.paused) return;
-    const calmness = Math.max(0, 1 - this.reading.ambientNoiseFloor / 0.13);
+
+    const calmness = this.getCalmness();
     const shouldSound =
       this.chimeEnabled && this.reading.chimePermitted && calmness > 0.05;
 
@@ -419,24 +533,31 @@ export class AudioEngine {
 
     const now = this.ctx.currentTime;
 
-    // 1. Master politeness volume smoothly tracks room calmness
+    // 1. Master politeness volume smoothly tracks calibrated room calmness
     if (this.politenessBus) {
       if (typeof this.politenessBus.gain.setTargetAtTime === 'function') {
-        this.politenessBus.gain.setTargetAtTime(calmness, now, 0.55);
+        this.politenessBus.gain.setTargetAtTime(calmness, now, 0.45);
       } else {
         this.politenessBus.gain.setValueAtTime(calmness, now);
       }
     }
 
-    // 2. Modulate continuous harmonic gallery resonance with kinetic state
+    // 2. View-Adaptive Harmonic Bed:
+    //    - Aperture Matrix (tileFracture): crisp, airy octave
+    //    - Ondes Ribbons (louverStretch): undulating aeolian wave shimmer
+    //    - Fractal Kaleidoscope (polarBend): warm major-9th cathedral bloom shaped by cyberneticFlow
     const rootIdx =
       ((Math.floor(state.colorPhase * 0.25) % DRONE_ROOTS_HZ.length) +
         DRONE_ROOTS_HZ.length) %
       DRONE_ROOTS_HZ.length;
     const rootHz = DRONE_ROOTS_HZ[rootIdx];
-    const fifthHz = rootHz * 1.498 + 0.35; // gentle harmonic beating
-    // Air voice rises subtly with polarBend (Kaleidoscope bloom) and wavePhase
-    const airRatio = state.polarBend > 0.5 ? 2.245 : 2.0; // Maj 9th in kaleidoscope, octave in matrix
+    const fifthHz = rootHz * 1.498 + 0.35 + state.louverStretch * 0.25;
+    const airRatio =
+      state.polarBend > 0.55
+        ? 2.245 // Lydian Major 9th bloom in Kaleidoscope
+        : state.louverStretch > 0.55
+        ? 1.875 // Suspended 7th/aeolian ribbon shimmer in Ondes
+        : 2.0;  // Pure crystalline octave in Aperture Matrix
     const airHz = rootHz * airRatio;
 
     const smoothFreq = (osc: OscillatorNode | null, hz: number, tau: number) => {
@@ -452,62 +573,108 @@ export class AudioEngine {
     smoothFreq(this.droneOscFifth, fifthHz, 1.8);
     smoothFreq(this.droneOscAir, airHz, 1.4);
 
-    // Filter breathes with wind wave + cybernetic zoom + attention
+    // Filter breathes with wind wave, Ondes undulation, and cybernetic depth
     const waveBreath = 0.5 + 0.5 * Math.sin(state.wavePhase * 0.45);
-    const cutoff =
-      240 +
-      waveBreath * 180 +
-      state.windIntensity * 170 +
-      state.polarBend * 130 +
-      state.proximityZoom * 110;
+    const depthWarmth = -state.cyberneticFlow * 90; // far (pulling in) -> deeper/warmer; close -> brighter
+    const cutoff = Math.max(
+      200,
+      280 +
+        waveBreath * (160 + state.louverStretch * 140) +
+        state.windIntensity * 180 +
+        state.polarBend * 140 +
+        depthWarmth
+    );
 
     if (this.droneFilter) {
       if (typeof this.droneFilter.frequency.setTargetAtTime === 'function') {
-        this.droneFilter.frequency.setTargetAtTime(cutoff, now, 0.4);
+        this.droneFilter.frequency.setTargetAtTime(cutoff, now, 0.35);
       } else {
         this.droneFilter.frequency.setValueAtTime(cutoff, now);
       }
     }
 
-    // Serene breathing bed level (0.042..0.072)
+    if (this.droneAirGain) {
+      const airMix = 0.22 + state.polarBend * 0.16 + state.louverStretch * 0.1;
+      if (typeof this.droneAirGain.gain.setTargetAtTime === 'function') {
+        this.droneAirGain.gain.setTargetAtTime(airMix, now, 0.4);
+      } else {
+        this.droneAirGain.gain.setValueAtTime(airMix, now);
+      }
+    }
+
+    // Refined, audible gallery bed level (0.075..0.115)
     const bedLevel =
-      0.042 + waveBreath * 0.014 + state.polarBend * 0.012 + state.attention * 0.008;
+      0.075 +
+      waveBreath * 0.018 +
+      state.polarBend * 0.014 +
+      state.louverStretch * 0.008 +
+      state.attention * 0.008;
     if (this.droneGain) {
       if (typeof this.droneGain.gain.setTargetAtTime === 'function') {
-        this.droneGain.gain.setTargetAtTime(bedLevel, now, 0.5);
+        this.droneGain.gain.setTargetAtTime(bedLevel, now, 0.45);
       } else {
         this.droneGain.gain.setValueAtTime(bedLevel, now);
       }
     }
 
-    // 3. Chapter transition harmonic swell (when geometry mutates into a new chapter)
-    if (this.prevRide && this.prevRide !== state.ride) {
-      this.triggerCalmChime(
-        state.colorPhase,
-        0.72,
-        nowMs,
-        true
-      );
+    // 3. Clap-to-Chime Call & Response (~70ms natural gallery reply!)
+    if (this.reading.clapDetected) {
+      this.playClapReply(state.colorPhase, nowMs);
     }
+
+    // 4. Topological Transition Sound Cues (Zero-Crossfade Acoustic Mutation)
+    if (this.prevRide && this.prevRide !== state.ride) {
+      if (state.ride === 'color-louvers') {
+        // Matrix -> Ondes Elongation: rising luminous fifth
+        this.playTransitionMotif(state.colorPhase, [0, 4], 0.15, 0.18, nowMs);
+      } else if (state.ride === 'kaleidoscope') {
+        // Ondes -> Kaleidoscope Conformal Arc-Bend: open 3-note Lydian bloom
+        this.playTransitionMotif(state.colorPhase, [0, 4, 8], 0.16, 0.2, nowMs);
+      } else {
+        // Kaleidoscope -> Matrix Fracture: delicate descending crystalline cascade
+        this.playTransitionMotif(state.colorPhase + 7, [0, -3, -6], 0.14, 0.15, nowMs);
+      }
+    }
+    // Inflection shimmer when conformal bending passes the vertically-sliced circle (polarBend ~ 0.5)
+    const polarOverHalf = state.polarBend >= 0.5;
+    if (
+      this.prevRide !== '' &&
+      polarOverHalf &&
+      !this.prevPolarHalfCrossed &&
+      state.ride === 'kaleidoscope'
+    ) {
+      this.playTransitionMotif(state.colorPhase + 3, [0, 4], 0.11, 0.16, nowMs);
+    }
+    this.prevPolarHalfCrossed = polarOverHalf;
     this.prevRide = state.ride;
 
-    // 4. Autonomous suspended-mobile chime cadence (alive even while simply watching!)
+    // 5. Aperture Matrix 4-Figure Micro-Droplet (Cutout Squares -> Wedges -> Dots -> Target Disks)
+    const shapeIdx = Math.floor(((state.shapeMorph % 4) + 4) % 4);
+    if (
+      this.prevShapeIndex !== -1 &&
+      shapeIdx !== this.prevShapeIndex &&
+      state.tileFracture > 0.55
+    ) {
+      this.triggerCalmChime(state.colorPhase + shapeIdx * 2, 0.45, nowMs, false);
+    }
+    this.prevShapeIndex = shapeIdx;
+
+    // 6. Autonomous suspended-mobile chime cadence (alive even while simply watching!)
     if (this.nextAutoChimeMs === 0) {
-      this.nextAutoChimeMs = nowMs + 1400;
+      this.nextAutoChimeMs = nowMs + 1600;
     }
     if (nowMs >= this.nextAutoChimeMs) {
-      // Pacing adapts to wind & entropy: 2.1s (breezy) to 4.1s (still)
       const intervalMs =
-        3900 -
+        4200 -
         Math.min(1, state.windIntensity * 0.65 + state.entropy * 0.35) * 1650 +
-        Math.sin(state.wavePhase * 1.3) * 350;
-      this.nextAutoChimeMs = nowMs + Math.max(1900, intervalMs);
+        Math.sin(state.wavePhase * 1.3) * 380;
+      this.nextAutoChimeMs = nowMs + Math.max(2100, intervalMs);
 
       const noteDegree =
         state.colorPhase + Math.sin(state.wavePhase * 0.7) * 3.0;
       this.triggerCalmChime(
         noteDegree,
-        0.38 + state.windIntensity * 0.35 + state.attention * 0.2,
+        0.45 + state.windIntensity * 0.3 + state.attention * 0.2,
         nowMs,
         false
       );
@@ -515,8 +682,69 @@ export class AudioEngine {
   }
 
   /**
+   * Plays a crisp, luminous 2-note crystalline glass arpeggio ~70ms after a hand clap.
+   */
+  public playClapReply(colorIndex: number, nowMs: number): void {
+    if (this.paused || !this.chimeEnabled || !this.reading.chimePermitted) return;
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return;
+
+    const calmness = this.getCalmness();
+    if (calmness < 0.05) return;
+
+    this.lastSoundEmitMs = nowMs;
+    this.lastChimeMs = nowMs;
+
+    const now = ctx.currentTime + 0.07; // 70ms natural acoustic call-and-response feel
+    const scaleLen = CHIME_SCALE_HZ.length;
+    const baseIdx =
+      ((Math.floor(colorIndex) % scaleLen) + scaleLen) % scaleLen;
+    const replyIdx = (baseIdx + 4) % scaleLen; // Luminous 5th/Lydian interval
+    const peakGain = Math.min(0.22, 0.17 * calmness);
+
+    this.scheduleChimeVoice(ctx, CHIME_SCALE_HZ[baseIdx], peakGain, now, 3.0);
+    this.scheduleChimeVoice(
+      ctx,
+      CHIME_SCALE_HZ[replyIdx],
+      peakGain * 0.82,
+      now + 0.11,
+      3.5
+    );
+  }
+
+  private playTransitionMotif(
+    colorIndex: number,
+    offsets: number[],
+    baseGain: number,
+    stepSec: number,
+    nowMs: number
+  ): void {
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return;
+    const calmness = this.getCalmness();
+    if (calmness < 0.05) return;
+
+    this.lastSoundEmitMs = nowMs;
+    const now = ctx.currentTime;
+    const scaleLen = CHIME_SCALE_HZ.length;
+    const rootIdx = ((Math.floor(colorIndex) % scaleLen) + scaleLen) % scaleLen;
+
+    offsets.forEach((offset, i) => {
+      const idx = (((rootIdx + offset) % scaleLen) + scaleLen) % scaleLen;
+      const gain = Math.min(0.2, baseGain * calmness * (1 - i * 0.12));
+      this.scheduleChimeVoice(
+        ctx,
+        CHIME_SCALE_HZ[idx],
+        gain,
+        now + i * stepSec,
+        3.2 + i * 0.25
+      );
+    });
+  }
+
+  /**
    * Play a delicate glass/acrylic chime ONLY when enabled AND the room is calm.
-   * When harmonicPair is true (e.g. chapter transitions), plays a luminous 2-note interval.
+   * When harmonicPair is true, plays a luminous 2-note interval.
    */
   public triggerCalmChime(
     colorIndex: number,
@@ -531,11 +759,11 @@ export class AudioEngine {
     if (!ctx || ctx.state !== 'running') return;
 
     this.lastChimeMs = nowMs;
+    this.lastSoundEmitMs = nowMs;
 
-    // Smoothly attenuate further as room approaches the calm threshold
-    const calmness = Math.max(0, 1 - this.reading.ambientNoiseFloor / 0.13);
-    const peakGain = Math.min(0.055, (0.024 + intensity * 0.031) * calmness);
-    if (peakGain < 0.004) return;
+    const calmness = this.getCalmness();
+    const peakGain = Math.min(0.18, (0.085 + intensity * 0.085) * calmness);
+    if (peakGain < 0.008) return;
 
     const now = ctx.currentTime;
     const scaleLen = CHIME_SCALE_HZ.length;
@@ -550,7 +778,7 @@ export class AudioEngine {
       this.scheduleChimeVoice(
         ctx,
         CHIME_SCALE_HZ[pairIdx],
-        peakGain * 0.68,
+        peakGain * 0.72,
         now + 0.16,
         3.4
       );
@@ -576,10 +804,10 @@ export class AudioEngine {
     osc2.frequency.setValueAtTime(freq * 2.002, startTime);
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(2600, startTime);
+    filter.frequency.setValueAtTime(2800, startTime);
 
     gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.035);
+    gain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.03);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + decaySec);
 
     osc1.connect(filter);

@@ -30,6 +30,7 @@ const BASE_AUDIO: AudioReading = {
   ambientNoiseFloor: 0,
   spectralDensity: 0,
   transient: 0,
+  clapDetected: false,
   chimePermitted: true,
 };
 const BASE_POINTER: PointerInput = {
