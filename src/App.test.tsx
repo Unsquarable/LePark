@@ -11,6 +11,7 @@ const disposeAudioMock = vi.fn();
 const unlockAudioMock = vi.fn();
 const setPausedAudioMock = vi.fn();
 const setChimeEnabledMock = vi.fn();
+const setVolumeMock = vi.fn();
 
 vi.mock('./sensors/visionEngine', () => ({
   VisionEngine: vi.fn().mockImplementation(() => ({
@@ -30,6 +31,7 @@ vi.mock('./sensors/audioEngine', () => ({
     dispose: disposeAudioMock,
     setPaused: setPausedAudioMock,
     setChimeEnabled: setChimeEnabledMock,
+    setVolume: setVolumeMock,
     update: vi.fn(),
     updateSoundscape: vi.fn(),
   })),

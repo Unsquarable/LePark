@@ -153,6 +153,7 @@ export class AudioEngine {
 
   // Adaptive calm soundscape, clap response, affective YAMNet & transition cues
   public chimeEnabled = false;
+  public volume = 0.85;
   private paused = false;
   private lastChimeMs = 0;
   private lastSoundEmitMs = 0;
@@ -343,6 +344,22 @@ export class AudioEngine {
     this.politenessBus = null;
     this.echoInput = null;
     this.droneStarted = false;
+  }
+
+  public setVolume(vol: number): void {
+    this.volume = Math.max(0, Math.min(1, vol));
+    if (this.politenessBus && this.ctx && !this.paused) {
+      const now = this.ctx.currentTime;
+      const target =
+        this.chimeEnabled && this.reading.chimePermitted
+          ? Math.max(0.0001, this.getCalmness() * this.volume)
+          : 0.0001;
+      if (typeof this.politenessBus.gain.setTargetAtTime === 'function') {
+        this.politenessBus.gain.setTargetAtTime(target, now, 0.12);
+      } else {
+        this.politenessBus.gain.setValueAtTime(target, now);
+      }
+    }
   }
 
   public setChimeEnabled(enabled: boolean): void {
@@ -674,8 +691,9 @@ export class AudioEngine {
     if (this.paused) return;
 
     const calmness = this.getCalmness();
+    const effectiveGain = calmness * this.volume;
     const shouldSound =
-      this.chimeEnabled && this.reading.chimePermitted && calmness > 0.05;
+      this.chimeEnabled && this.reading.chimePermitted && effectiveGain > 0.01;
 
     if (!shouldSound) {
       if (this.politenessBus && this.ctx) {
@@ -694,12 +712,12 @@ export class AudioEngine {
 
     const now = this.ctx.currentTime;
 
-    // 1. Master politeness volume smoothly tracks calibrated room calmness
+    // 1. Master politeness volume smoothly tracks calibrated room calmness * user portal volume
     if (this.politenessBus) {
       if (typeof this.politenessBus.gain.setTargetAtTime === 'function') {
-        this.politenessBus.gain.setTargetAtTime(calmness, now, 0.45);
+        this.politenessBus.gain.setTargetAtTime(effectiveGain, now, 0.35);
       } else {
-        this.politenessBus.gain.setValueAtTime(calmness, now);
+        this.politenessBus.gain.setValueAtTime(effectiveGain, now);
       }
     }
 

@@ -16,6 +16,7 @@ import {
 } from './renderer/LeParcCanvas';
 import { WatermarkIntro } from './components/WatermarkIntro';
 import { AboutSheet } from './components/AboutSheet';
+import { AudioControl } from './components/AudioControl';
 
 const INITIAL_TELEMETRY: TelemetrySnapshot = {
   attention: 0,
@@ -48,6 +49,7 @@ export const App: React.FC = () => {
   const [cameraActive, setCameraActive] = useState(false);
   const [micActive, setMicActive] = useState(false);
   const [chimeEnabled, setChimeEnabled] = useState(false);
+  const [portalVolume, setPortalVolume] = useState(0.85);
   const [atmosphere, setAtmosphere] = useState<AtmosphereOverride>('auto');
   const [aboutOpen, setAboutOpen] = useState(false);
 
@@ -210,7 +212,26 @@ export const App: React.FC = () => {
     const next = !chimeEnabled;
     audioRef.current.setChimeEnabled(next);
     setChimeEnabled(next);
-  }, [chimeEnabled]);
+    if (next && portalVolume <= 0.01) {
+      setPortalVolume(0.85);
+      audioRef.current.setVolume(0.85);
+    }
+  }, [chimeEnabled, portalVolume]);
+
+  const handleChangeVolume = useCallback(
+    (vol: number) => {
+      setPortalVolume(vol);
+      audioRef.current.setVolume(vol);
+      if (vol > 0.01 && !chimeEnabled) {
+        audioRef.current.setChimeEnabled(true);
+        setChimeEnabled(true);
+      } else if (vol <= 0.01 && chimeEnabled) {
+        audioRef.current.setChimeEnabled(false);
+        setChimeEnabled(false);
+      }
+    },
+    [chimeEnabled]
+  );
 
   const handleChangeAtmosphere = useCallback((mode: AtmosphereOverride) => {
     perceptualRef.current.atmosphereOverride = mode;
@@ -247,6 +268,16 @@ export const App: React.FC = () => {
         galleryLightness={telemetry.galleryLightness}
         attention={telemetry.attention}
         onAwaken={handleAwaken}
+      />
+
+      <AudioControl
+        visible={settled}
+        enabled={chimeEnabled}
+        volume={portalVolume}
+        chimePermitted={telemetry.chimePermitted}
+        galleryLightness={telemetry.galleryLightness}
+        onToggleMute={handleToggleChime}
+        onChangeVolume={handleChangeVolume}
       />
 
       <AboutSheet
