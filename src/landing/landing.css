@@ -325,57 +325,130 @@ button:focus-visible {
   font-weight: 600;
 }
 
-/* Factors & View-by-View Breakdown */
+/* Factors & View-by-View Breakdown (Spacious Unboxed Editorial Bands) */
 .factors-section {
+  border-top: 1px solid var(--border);
+  padding-top: clamp(3.5rem, 7vw, 5.5rem);
+  padding-bottom: clamp(1rem, 3vw, 2rem);
+}
+
+.factor-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  gap: clamp(2.25rem, 5.5vw, 4.75rem);
+  align-items: center;
+  padding-block: clamp(3rem, 6vw, 4.75rem);
+  border-top: 1px solid var(--border);
+}
+
+.factor-band.reverse .factor-copy {
+  order: 2;
+}
+
+.factor-band.reverse .factor-art {
+  order: 1;
+}
+
+.factor-copy h3 {
+  font-size: clamp(1.45rem, 2.5vw, 1.95rem);
+  letter-spacing: -0.028em;
+  line-height: 1.18;
+  margin-bottom: 0.35rem;
+}
+
+.factor-source {
+  font-size: 0.92rem;
+  color: var(--accent);
+  margin-bottom: 1.65rem;
+}
+
+.factor-views {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.35rem 2rem;
+}
+
+.factor-views dt {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg);
+  margin-bottom: 0.35rem;
+}
+
+.factor-views dd {
+  font-size: 0.92rem;
+  line-height: 1.58;
+  color: var(--muted);
+  margin: 0;
+}
+
+.factor-art {
+  border-radius: 24px;
+  overflow: hidden;
+  background: #050508;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 24px 54px rgba(15, 10, 40, 0.14);
+}
+
+/* Install as Desktop App (Chrome) */
+.install-section {
   border-top: 1px solid var(--border);
   padding-block: clamp(3.5rem, 7vw, 5.5rem);
 }
 
-.factors-grid {
+.install-steps {
+  list-style: none;
+  counter-reset: install-step;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 1.35rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 2rem 2.5rem;
+  padding: 0;
+  margin: 0;
 }
 
-.factor-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 1.4rem 1.45rem;
+.install-steps li {
+  counter-increment: install-step;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
 }
 
-.factor-card h3 {
-  font-size: 1.15rem;
-  letter-spacing: -0.02em;
-  margin-bottom: 0.25rem;
-}
-
-.factor-source {
-  font-size: 0.84rem;
-  color: var(--accent);
-  margin-bottom: 1rem;
-}
-
-.factor-views {
-  display: flex;
-  flex-direction: column;
-  gap: 0.72rem;
-}
-
-.factor-views dt {
+.install-steps li::before {
+  content: "0" counter(install-step);
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--fg);
-  margin-bottom: 0.15rem;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 0.55rem;
 }
 
-.factor-views dd {
-  font-size: 0.9rem;
-  line-height: 1.5;
+.install-steps strong {
+  display: block;
+  font-size: 1.02rem;
+  color: var(--fg);
+  margin-bottom: 0.4rem;
+}
+
+.install-steps p {
+  font-size: 0.92rem;
+  line-height: 1.55;
   color: var(--muted);
   margin: 0;
+}
+
+@media (max-width: 900px) {
+  .factor-band {
+    grid-template-columns: 1fr;
+  }
+  .factor-band.reverse .factor-copy,
+  .factor-band.reverse .factor-art {
+    order: initial;
+  }
+  .factor-views {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Privacy / On-Device Band */

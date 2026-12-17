@@ -116,6 +116,7 @@
       <a href="#environment"><span class="label">Light &amp; Wind</span><span class="dot"></span></a>
       <a href="#acoustics"><span class="label">Quiet Acoustics</span><span class="dot"></span></a>
       <a href="#factors"><span class="label">Factors &amp; Views</span><span class="dot"></span></a>
+      <a href="#install"><span class="label">Desktop App</span><span class="dot"></span></a>
       <a href="#privacy"><span class="label">Privacy</span><span class="dot"></span></a>
     </nav>
 
@@ -461,9 +462,9 @@
       </div>
     </article>
 
-    <!-- COMPONENT BREAKDOWN: FACTORS ACROSS EACH VIEW (NO NUMBERS, NO DIAGRAMS) -->
+    <!-- COMPONENT BREAKDOWN: FACTORS ACROSS EACH VIEW (SPACIOUS EDITORIAL BANDS + ILLUSTRATIONS) -->
     <section id="factors" class="container factors-section">
-      <div class="section-intro-inner" style="margin-bottom: 2rem;">
+      <div class="section-intro-inner" style="margin-bottom: 1.5rem;">
         <div class="feature-kicker">Environmental Sensing · View-by-View</div>
         <h2>How Each Factor Shapes Every View</h2>
         <p>
@@ -472,8 +473,9 @@
         </p>
       </div>
 
-      <div class="factors-grid">
-        <div class="factor-card">
+      <!-- Factor 1: Outdoor Sun & Indoor Light -->
+      <div class="factor-band">
+        <div class="factor-copy">
           <h3>Outdoor Sun &amp; Indoor Light</h3>
           <p class="factor-source">Local weather &amp; solar elevation paired with camera room brightness</p>
           <dl class="factor-views">
@@ -495,8 +497,24 @@
             </div>
           </dl>
         </div>
+        <div class="factor-art">
+          <svg class="stage-art" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Illustration of outdoor sunlight casting crisp geometric shadows inside a dark gallery">
+            <rect width="400" height="300" fill="#050508" />
+            <polygon points="88,0 218,0 335,300 205,300" fill="rgba(255,230,0,0.12)" />
+            <circle cx="96" cy="64" r="22" fill="#FFE600" />
+            <rect x="166" y="128" width="66" height="66" fill="#000000" opacity="0.65" />
+            <rect x="150" y="114" width="66" height="66" fill="#f4f2fa" />
+            <circle cx="192" cy="147" r="14" fill="#050508" />
+            <rect x="260" y="168" width="52" height="52" fill="#000000" opacity="0.6" />
+            <rect x="246" y="156" width="52" height="52" fill="#0086C9" />
+            <circle cx="272" cy="182" r="13" fill="#FFE600" />
+          </svg>
+        </div>
+      </div>
 
-        <div class="factor-card">
+      <!-- Factor 2: Wind & Room Motion -->
+      <div class="factor-band reverse">
+        <div class="factor-copy">
           <h3>Wind &amp; Room Motion</h3>
           <p class="factor-source">Outdoor wind speed &amp; direction combined with optical flow and pointer drag</p>
           <dl class="factor-views">
@@ -518,8 +536,30 @@
             </div>
           </dl>
         </div>
+        <div class="factor-art">
+          <svg class="stage-art" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Illustration of sinuous 14-color wind ribbons and rotating semicircles">
+            <rect width="400" height="300" fill="#050508" />
+            <path d="M 110 24 C 148 82, 74 148, 114 210 C 138 248, 96 270, 112 284" stroke="#FFE600" stroke-width="14" fill="none" />
+            <path d="M 128 24 C 166 82, 92 148, 132 210 C 156 248, 114 270, 130 284" stroke="#4BBF26" stroke-width="14" fill="none" />
+            <path d="M 146 24 C 184 82, 110 148, 150 210 C 174 248, 132 270, 148 284" stroke="#0086C9" stroke-width="14" fill="none" />
+            <path d="M 164 24 C 202 82, 128 148, 168 210 C 192 248, 150 270, 166 284" stroke="#E61E25" stroke-width="14" fill="none" />
+            <!-- Rotating semicircle progression on right -->
+            <g transform="translate(278 96)">
+              <path d="M -28 0 A 28 28 0 0 1 28 0 Z" fill="#F7941D" transform="rotate(-25)" />
+            </g>
+            <g transform="translate(278 164)">
+              <path d="M -28 0 A 28 28 0 0 1 28 0 Z" fill="#00958F" transform="rotate(20)" />
+            </g>
+            <g transform="translate(278 230)">
+              <path d="M -28 0 A 28 28 0 0 1 28 0 Z" fill="#A81E78" transform="rotate(68)" />
+            </g>
+          </svg>
+        </div>
+      </div>
 
-        <div class="factor-card">
+      <!-- Factor 3: Viewer Proximity & Gaze -->
+      <div class="factor-band">
+        <div class="factor-copy">
           <h3>Viewer Proximity &amp; Gaze</h3>
           <p class="factor-source">On-device face tracking mirrored by scroll wheel and pinch gestures</p>
           <dl class="factor-views">
@@ -541,8 +581,24 @@
             </div>
           </dl>
         </div>
+        <div class="factor-art">
+          <svg class="stage-art" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Illustration of cybernetic sweet-spot depth rings">
+            <rect width="400" height="300" fill="#050508" />
+            <g transform="translate(200 150)">
+              <circle r="108" stroke="#2E3192" stroke-width="10" opacity="0.55" />
+              <circle r="86" stroke="#0086C9" stroke-width="10" opacity="0.8" />
+              <circle r="64" stroke="#4BBF26" stroke-width="10" />
+              <circle r="42" stroke="#FFE600" stroke-width="10" />
+              <circle r="20" stroke="#E61E25" stroke-width="9" />
+              <circle r="5" fill="#050508" />
+            </g>
+          </svg>
+        </div>
+      </div>
 
-        <div class="factor-card">
+      <!-- Factor 4: Room Activity & Spatial Entropy -->
+      <div class="factor-band reverse">
+        <div class="factor-copy">
           <h3>Room Activity &amp; Spatial Entropy</h3>
           <p class="factor-source">Distributed optical motion across the room and acoustic spectral density</p>
           <dl class="factor-views">
@@ -564,8 +620,38 @@
             </div>
           </dl>
         </div>
+        <div class="factor-art">
+          <svg class="stage-art" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Illustration of geometric lattice density expanding from sparse calm to lively detail">
+            <rect width="400" height="300" fill="#050508" />
+            <!-- Left: Calm spacious tiles -->
+            <rect x="42" y="54" width="76" height="76" fill="#0055B8" />
+            <circle cx="80" cy="92" r="22" fill="#FFE600" />
+            <rect x="42" y="168" width="76" height="76" fill="#009E49" />
+            <circle cx="80" cy="206" r="22" fill="#F15A24" />
+            <!-- Right: Lively denser tiling -->
+            <rect x="176" y="48" width="38" height="38" fill="#FFE600" /><circle cx="195" cy="67" r="11" fill="#662D91" />
+            <rect x="224" y="48" width="38" height="38" fill="#4BBF26" /><circle cx="243" cy="67" r="11" fill="#E61E25" />
+            <rect x="272" y="48" width="38" height="38" fill="#0086C9" /><circle cx="291" cy="67" r="11" fill="#F7941D" />
+            <rect x="320" y="48" width="38" height="38" fill="#662D91" /><circle cx="339" cy="67" r="11" fill="#B5D900" />
+            <rect x="176" y="102" width="38" height="38" fill="#00958F" /><circle cx="195" cy="121" r="11" fill="#F15A24" />
+            <rect x="224" y="102" width="38" height="38" fill="#0055B8" /><circle cx="243" cy="121" r="11" fill="#FFE600" />
+            <rect x="272" y="102" width="38" height="38" fill="#A81E78" /><circle cx="291" cy="121" r="11" fill="#4BBF26" />
+            <rect x="320" y="102" width="38" height="38" fill="#E61E25" /><circle cx="339" cy="121" r="11" fill="#0086C9" />
+            <rect x="176" y="156" width="38" height="38" fill="#D4145A" /><circle cx="195" cy="175" r="11" fill="#B5D900" />
+            <rect x="224" y="156" width="38" height="38" fill="#F15A24" /><circle cx="243" cy="175" r="11" fill="#00958F" />
+            <rect x="272" y="156" width="38" height="38" fill="#B5D900" /><circle cx="291" cy="175" r="11" fill="#2E3192" />
+            <rect x="320" y="156" width="38" height="38" fill="#009E49" /><circle cx="339" cy="175" r="11" fill="#D4145A" />
+            <rect x="176" y="210" width="38" height="38" fill="#2E3192" /><circle cx="195" cy="229" r="11" fill="#FFE600" />
+            <rect x="224" y="210" width="38" height="38" fill="#662D91" /><circle cx="243" cy="229" r="11" fill="#F7941D" />
+            <rect x="272" y="210" width="38" height="38" fill="#F7941D" /><circle cx="291" cy="229" r="11" fill="#0055B8" />
+            <rect x="320" y="210" width="38" height="38" fill="#0086C9" /><circle cx="339" cy="229" r="11" fill="#E61E25" />
+          </svg>
+        </div>
+      </div>
 
-        <div class="factor-card">
+      <!-- Factor 5: Room Acoustics & Hand Claps -->
+      <div class="factor-band">
+        <div class="factor-copy">
           <h3>Room Acoustics &amp; Hand Claps</h3>
           <p class="factor-source">Listen-first microphone loudness and percussive impulse sensing</p>
           <dl class="factor-views">
@@ -587,8 +673,32 @@
             </div>
           </dl>
         </div>
+        <div class="factor-art">
+          <svg class="stage-art" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Illustration of a hand clap ripple answered by a two-note crystalline glass chime">
+            <rect width="400" height="300" fill="#050508" />
+            <!-- Clap impulse center -->
+            <g transform="translate(132 150)">
+              <circle r="10" fill="#FFE600" />
+              <circle r="30" stroke="#FFE600" stroke-width="2" opacity="0.8" />
+              <circle r="54" stroke="#F7941D" stroke-width="1.8" opacity="0.55" />
+              <circle r="80" stroke="#E61E25" stroke-width="1.4" opacity="0.3" />
+            </g>
+            <!-- Crystalline 2-note chime response -->
+            <g transform="translate(278 122)">
+              <circle r="14" fill="#0086C9" />
+              <circle r="30" stroke="#0086C9" stroke-width="2" opacity="0.55" />
+            </g>
+            <g transform="translate(314 186)">
+              <circle r="11" fill="#4BBF26" />
+              <circle r="24" stroke="#4BBF26" stroke-width="2" opacity="0.55" />
+            </g>
+          </svg>
+        </div>
+      </div>
 
-        <div class="factor-card">
+      <!-- Factor 6: Joy, Awe & Shared Presence -->
+      <div class="factor-band reverse">
+        <div class="factor-copy">
           <h3>Joy, Awe &amp; Shared Presence</h3>
           <p class="factor-source">On-device facial expressions, local laughter &amp; gasp audio classification, and group count</p>
           <dl class="factor-views">
@@ -610,7 +720,57 @@
             </div>
           </dl>
         </div>
+        <div class="factor-art">
+          <svg class="stage-art" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Illustration of shared presence and luminous joy and awe harmonies">
+            <rect width="400" height="300" fill="#050508" />
+            <!-- Three shared presence harmonies -->
+            <g transform="translate(152 162)">
+              <circle r="56" stroke="#FFE600" stroke-width="2.5" fill="rgba(255,230,0,0.08)" />
+              <circle r="14" fill="#FFE600" />
+            </g>
+            <g transform="translate(248 162)">
+              <circle r="56" stroke="#D4145A" stroke-width="2.5" fill="rgba(212,20,90,0.09)" />
+              <circle r="14" fill="#D4145A" />
+            </g>
+            <g transform="translate(200 104)">
+              <circle r="56" stroke="#0086C9" stroke-width="2.5" fill="rgba(0,134,201,0.09)" />
+              <circle r="14" fill="#0086C9" />
+            </g>
+            <circle cx="200" cy="146" r="8" fill="#FFFFFF" />
+          </svg>
+        </div>
       </div>
+    </section>
+
+    <!-- INSTALL AS A DESKTOP APP (CHROME) -->
+    <section id="install" class="container install-section">
+      <div class="section-intro-inner" style="margin-bottom: 2rem;">
+        <div class="feature-kicker">Frameless Standalone Window · Chrome PWA</div>
+        <h2>Install Le ParC/K as a Desktop App</h2>
+        <p>
+          For the purest gallery experience—with zero browser tabs, no address bar, and remembered
+          Camera &amp; Microphone permissions—install Le ParC/K directly from Google Chrome.
+        </p>
+      </div>
+
+      <ol class="install-steps">
+        <li>
+          <strong>Open the Experience in Chrome</strong>
+          <p>Launch <a href="./play/" style="text-decoration: underline; text-underline-offset: 3px;">Le ParC/K</a> in Google Chrome over HTTPS.</p>
+        </li>
+        <li>
+          <strong>Click the Install Icon</strong>
+          <p>Select the small <em>Install</em> icon on the right side of Chrome’s address bar—or open the <code>&#8942;</code> menu &rarr; <em>Cast, save, and share</em> &rarr; <em>Install page as app&hellip;</em></p>
+        </li>
+        <li>
+          <strong>Pin &amp; Launch Frameless</strong>
+          <p>Confirm <em>Install</em>. Le ParC/K opens as its own standalone desktop window that you can pin to your macOS Dock or Windows Taskbar.</p>
+        </li>
+        <li>
+          <strong>Awaken Once</strong>
+          <p>Click <em>Tap to Awaken</em> to approve the single combined Camera &amp; Microphone prompt. Chrome preserves your choice across launches, and Le ParC/K automatically pauses camera and sound whenever the window loses focus.</p>
+        </li>
+      </ol>
     </section>
 
     <!-- PRIVACY BAND -->
