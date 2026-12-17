@@ -160,16 +160,19 @@ export const AboutSheet: React.FC<AboutSheetProps> = ({
             ))}
           </div>
 
-          {/* Manifesto & Narrative System Description */}
+          {/* Manifesto & Inviting Narrative */}
           <p
             style={{
               fontSize: 12.5,
-              lineHeight: 1.55,
+              lineHeight: 1.6,
               color: mutedInk,
               marginBottom: 10,
             }}
           >
-            A kinetic optical Luna Park by{' '}
+            <strong style={{ color: surfaceInk, fontWeight: 500 }}>
+              Le ParC/K
+            </strong>{' '}
+            is a playful kinetic Luna Park by{' '}
             <strong style={{ color: surfaceInk, fontWeight: 500 }}>
               Alessio Antonini
             </strong>{' '}
@@ -189,34 +192,30 @@ export const AboutSheet: React.FC<AboutSheetProps> = ({
             ), inspired by{' '}
             <strong style={{ color: surfaceInk, fontWeight: 500 }}>
               Julio Le Parc
-            </strong>{' '}
-            (<em>Continuel-Mobile</em>, <em>Ondes</em>, <em>La Longue Marche</em>
-            )—combining ubiquitous computing, personal computing, and 100%
-            on-device computer vision.
+            </strong>
+            . Born from the simple joy of interactive visual play and the
+            curiosity to discover what everyday devices can become, it turns a
+            quiet screen into a living optical companion—powered entirely on
+            your device by intelligent sensing.
           </p>
 
           <p
             style={{
               fontSize: 12,
-              lineHeight: 1.55,
+              lineHeight: 1.6,
               color: mutedInk,
               marginBottom: 14,
             }}
           >
             <strong style={{ color: surfaceInk, fontWeight: 500 }}>
-              How your environment shapes the piece:
+              Play &amp; discover:
             </strong>{' '}
-            Outdoor sun angle, cloud cover, and wind are paired with your
-            camera’s indoor room brightness and motion—filtered through a heavy
-            inertia harmonizer so movements never jitter. When it is bright
-            outside and dark inside, deep gallery shadows lengthen; wind and
-            room motion send traveling waves across rotating semicircles, cutout
-            squares, studio dots, and undulating 14-color ribbons. Stepping
-            farther away gently draws the Fractal Kaleidoscope inward, while
-            stepping too close opens it outward toward a serene sweet spot. In
-            quiet rooms, a soft harmonic soundscape breathes with the geometry
-            and replies to a hand clap with a glass chime—silently fading away
-            whenever the room grows noisy or the window loses focus.
+            Let the sunlight and wind outside meet the light and movement of
+            your room. Step back to be gently drawn into the kaleidoscope, lean
+            closer to watch it open out, share the frame with friends, smile, or
+            clap your hands to hear it answer with a glass chime. In stillness,
+            soft harmonies breathe with the colors—quietly stepping aside
+            whenever the room grows busy or you switch away.
           </p>
 
           {/* 4-Axis Live Telemetry */}

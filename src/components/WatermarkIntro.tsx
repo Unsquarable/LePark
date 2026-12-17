@@ -182,21 +182,30 @@ export const WatermarkIntro: React.FC<WatermarkIntroProps> = ({
         />
       )}
 
-      {/* Once settled, recede into a whisper-quiet corner watermark */}
+      {/* Once settled, recede into a whisper-quiet corner watermark linking to the landing page */}
       {settled ? (
-        <div
+        <a
+          href="../"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Open Le ParC/K project page in a new tab"
+          title="Open Le ParC/K project page"
           style={{
             position: 'fixed',
             top: 22,
             left: 24,
-            zIndex: 10,
-            pointerEvents: 'none',
+            zIndex: 30,
+            pointerEvents: 'auto',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            textDecoration: 'none',
             opacity: isLight ? 0.38 : 0.32,
             transition: 'opacity 900ms ease, color 600ms ease',
           }}
         >
           <LeParcLogo size={17} color={ink} kinetic={attention} />
-        </div>
+        </a>
       ) : (
         <div
           style={{
