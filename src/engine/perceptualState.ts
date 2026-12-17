@@ -246,13 +246,23 @@ export class PerceptualEngine {
     this.state.entropy = h.entropy;
 
     // --- 5. UNIFIED TOPOLOGICAL TRANSITION COORDINATES (ZERO FADES!) ---
-    // Serene ~32s per chapter so visitors can savor each phase of the Luna Park continuum
+    // Serene chapter timing:
+    // - morph-matrix gets 44s so all 4 figures (Cutout Squares, Rotating Semicircles,
+    //   Dots in Squares, Target Disks) each develop fully (~11s each) before stretching!
+    // - color-louvers (Ondes Ribbons) gets 28s
+    // - kaleidoscope gets 32s
     if (this.state.stageFocus === 0) {
       if (this.manualRideTimer > 0) {
         this.manualRideTimer -= clampedDt;
       } else if (this.autoCycleRides) {
-        const cycleIdx = Math.floor((this.state.time / 32) % 3);
-        this.state.ride = RIDE_ORDER[cycleIdx];
+        const cyclePos = this.state.time % 104;
+        if (cyclePos < 44) {
+          this.state.ride = 'morph-matrix';
+        } else if (cyclePos < 72) {
+          this.state.ride = 'color-louvers';
+        } else {
+          this.state.ride = 'kaleidoscope';
+        }
       }
     }
 
@@ -275,19 +285,15 @@ export class PerceptualEngine {
       this.state.rideWeights[2] /= wSum;
     }
 
-    // Derive continuous geometric mutation targets for each chapter:
-    // - morph-matrix:  polarBend=0, louverStretch=0, tileFracture=1, colorBloom=0.12
+    // Derive pure, unobstructed topological mutation targets for each chapter
+    // (Attention drives cybernetic depth & focal lock without hijacking the Matrix figures!)
+    // - morph-matrix:  polarBend=0, louverStretch=0, tileFracture=1, colorBloom=0.0
     // - color-louvers: polarBend=0, louverStretch=1, tileFracture=0, colorBloom=1.0
     // - kaleidoscope:  polarBend=1, louverStretch=0, tileFracture=0, colorBloom=1.0
-    // Sustained Attention gently bends geometry toward the Serene Kaleidoscope!
-    const attBend = Math.max(0, Math.min(1, (this.state.attention - 0.3) / 0.65));
-    const targetPolarBend = Math.max(rTarget[2], attBend * 0.96);
-    const targetLouverStretch = rTarget[1] * (1 - attBend * 0.85);
-    const targetTileFracture = rTarget[0] * (1 - attBend * 0.9);
-    const targetColorBloom = Math.max(
-      rTarget[1] + rTarget[2],
-      0.12 + attBend * 0.88
-    );
+    const targetPolarBend = rTarget[2];
+    const targetLouverStretch = rTarget[1];
+    const targetTileFracture = rTarget[0];
+    const targetColorBloom = rTarget[1] + rTarget[2];
 
     const geomRate = Math.min(1, clampedDt * 0.29);
     this.state.polarBend += (targetPolarBend - this.state.polarBend) * geomRate;
@@ -295,10 +301,11 @@ export class PerceptualEngine {
     this.state.tileFracture += (targetTileFracture - this.state.tileFracture) * geomRate;
     this.state.colorBloom += (targetColorBloom - this.state.colorBloom) * geomRate;
 
-    // Continuous 4-figure morph inside Progressive Aperture Matrix (half-speed serene cadence):
-    // 0..1: Orbiting Cutout Squares (Img 6) -> 1..2: Opposing Pie-Wedges (Img 7)
-    // 2..3: Studio Color-on-Color Dots (Img 4) -> 3..4: Concentric Target Disks (Img 5)
-    this.state.shapeMorph = (this.state.shapeMorph + clampedDt * 0.07) % 4.0;
+    // Advance the 4 Matrix figures primarily while in morph-matrix (~11s per figure -> all 4 fully developed!):
+    // 0..1: Orbiting Cutout Squares -> 1..2: Rotating Semicircles
+    // 2..3: Studio Color-on-Color Dots in Squares -> 3..4: Concentric Target Disks
+    const shapeSpeed = this.state.tileFracture > 0.5 ? 0.091 : 0.015;
+    this.state.shapeMorph = (this.state.shapeMorph + clampedDt * shapeSpeed) % 4.0;
 
     // Slow, serene 14-color drift
     const phaseSpeed = 0.08 + this.state.windIntensity * 0.12;

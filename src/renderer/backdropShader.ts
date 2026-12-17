@@ -217,14 +217,10 @@ export const BACKDROP_FRAGMENT_SHADER = /* glsl */ `
     vec2 holeOrbit = vec2(cos(orderPhase), sin(orderPhase)) * 0.11;
     float dCutoutSq = sdCutoutSquare(tileUv, vec2(0.38), holeOrbit, 0.13);
 
-    // Figure 1 (Image 7): Paired opposing exact pie-wedges (zero pinch!)
-    float diagProg = 0.5 + 0.5 * sin(orderPhase * 0.85);
-    float openA = mix(0.06, PI * 0.5, diagProg);
-    float openB = mix(0.06, PI * 0.5, 1.0 - diagProg);
-    vec2 qWedge = rot2(0.7854 + uSunAngle * 0.15) * tileUv;
-    float dWedgeA = sdPieWedge(qWedge, 0.40, openA);
-    float dWedgeB = sdPieWedge(-qWedge, 0.40, openB);
-    float dOpposingWedges = min(dWedgeA, dWedgeB);
+    // Figure 1: Rotating 180° Semicircles in an orderly progressive wave across the lattice
+    float semiAngle = orderPhase * 0.95 + uSunAngle * 0.2;
+    vec2 qSemi = rot2(semiAngle) * tileUv;
+    float dSemiCircle = sdPieWedge(qSemi, 0.41, PI * 0.5);
 
     // Figure 2 (Image 4): Crisp circular dot inside square (Studio 14-color dot progression!)
     float dDotCircle = length(tileUv) - (0.28 + 0.05 * sin(orderPhase));
@@ -242,7 +238,7 @@ export const BACKDROP_FRAGMENT_SHADER = /* glsl */ `
     float wFigSum = max(0.0001, wFig0 + wFig1 + wFig2 + wFig3);
     wFig0 /= wFigSum; wFig1 /= wFigSum; wFig2 /= wFigSum; wFig3 /= wFigSum;
 
-    float dAperture = dCutoutSq * wFig0 + dOpposingWedges * wFig1 + dFullSquare * wFig2 + dTargetDisk * wFig3;
+    float dAperture = dCutoutSq * wFig0 + dSemiCircle * wFig1 + dFullSquare * wFig2 + dTargetDisk * wFig3;
 
     // Solid ribbons vs fractured discrete figures
     float dFullTile = sdBox(tileUv, vec2(0.52, 0.52));
@@ -259,10 +255,7 @@ export const BACKDROP_FRAGMENT_SHADER = /* glsl */ `
     vec2 shadowShift = sunDir * (0.08 + uChiaroscuro * 0.06) * fracture * (1.0 - b) * (1.0 - wFig2);
     float dShadAperture =
       sdCutoutSquare(tileUv - shadowShift, vec2(0.38), holeOrbit, 0.13) * wFig0 +
-      min(
-        sdPieWedge(rot2(0.7854 + uSunAngle * 0.15) * (tileUv - shadowShift), 0.40, openA),
-        sdPieWedge(-rot2(0.7854 + uSunAngle * 0.15) * (tileUv - shadowShift), 0.40, openB)
-      ) * wFig1 +
+      sdPieWedge(rot2(semiAngle) * (tileUv - shadowShift), 0.41, PI * 0.5) * wFig1 +
       dFullSquare * wFig2 +
       (length(tileUv - shadowShift) - 0.39) * wFig3;
     float shadAA = max(0.0006, fwidth(dShadAperture) * 0.55);
@@ -270,10 +263,8 @@ export const BACKDROP_FRAGMENT_SHADER = /* glsl */ `
 
     // Authentic Le Parc coloration for each of the 4 figures (ZERO split-color artifact on cutout squares!):
     vec3 monoLight = mix(vec3(0.98, 0.98, 0.97), vec3(0.04, 0.04, 0.05), uGalleryLightness);
-    // Figure 1 (Image 7): Paired complementary pure hues on opposing wedges
-    vec3 wedgePairCol = (dWedgeA < dWedgeB)
-      ? sampleLeParcCrispEdge(tileId.x * 0.5 + uColorPhase * 0.35, 0.015)
-      : sampleLeParcCrispEdge(tileId.x * 0.5 + uColorPhase * 0.35 + 7.0, 0.015);
+    // Figure 1: Pure 14-color rotating semicircles in orderly diagonal progression
+    vec3 semiCol = sampleLeParcCrispEdge(tileId.x * 0.55 + tileId.y * 0.25 + uColorPhase * 0.4, 0.015);
     // Figure 2 (Image 4): Pure 14-color circle dot on contrasting 14-color square!
     float dotAA = max(0.0006, fwidth(dDotCircle) * 0.55);
     float dotMask = 1.0 - smoothstep(-dotAA, dotAA, dDotCircle);
@@ -287,7 +278,7 @@ export const BACKDROP_FRAGMENT_SHADER = /* glsl */ `
 
     vec3 apertureColor =
       monoLight * wFig0 +
-      wedgePairCol * wFig1 +
+      semiCol * wFig1 +
       studioDotsCol * wFig2 +
       targetCol * wFig3;
 
